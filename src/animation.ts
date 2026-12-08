@@ -10,6 +10,7 @@ import type {
 import auditedAtlas from "../art/solargon-atlas-v2.audit.json";
 import fallAtlas from "../art/solargon-fall-v1.audit.json";
 import { SpriteMotion } from "./sprite-motion";
+import { WalkMotion } from "./walk-motion";
 
 export const SOLARGON_FALL: SpriteAtlas = {
   atlas: `${import.meta.env.BASE_URL}assets/solargon-fall-v1.png`,
@@ -53,6 +54,7 @@ export class CharacterSprite<State extends string = AnimationState> {
   private time = 0;
   private state: State | null = null;
   private motion: SpriteMotion | null = null;
+  private walkMotion: WalkMotion | null = null;
   constructor(
     private manifest: CharacterManifest<State>,
     private texture: THREE.Texture,
@@ -84,7 +86,7 @@ export class CharacterSprite<State extends string = AnimationState> {
     this.occludedSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: texture,
-        color: "#fff0bc",
+        color: manifest.occlusionColor ?? "#fff0bc",
         transparent: true,
         opacity: 0.35,
         alphaTest: 0.1,
@@ -95,7 +97,10 @@ export class CharacterSprite<State extends string = AnimationState> {
       }),
     );
     this.occludedSprite.renderOrder = 1;
-    if (manifest.secondaryMotion) {
+    if (manifest.walkMotion) {
+      this.walkMotion = new WalkMotion(manifest.walkMotion);
+      this.sprite.geometry = this.occludedSprite.geometry = this.walkMotion.geometry;
+    } else if (manifest.secondaryMotion) {
       this.motion = new SpriteMotion(manifest.secondaryMotion);
       this.sprite.geometry = this.occludedSprite.geometry =
         this.motion.geometry;
@@ -170,6 +175,8 @@ export class CharacterSprite<State extends string = AnimationState> {
       this.sprite.center.y,
       position,
     );
+    this.walkMotion?.update(state, direction, animationTime ?? this.time,
+      pixelSize, this.sprite.scale);
     const projected = this.projected
       .set(position.x, position.y, position.z)
       .applyMatrix4(camera.matrixWorldInverse);

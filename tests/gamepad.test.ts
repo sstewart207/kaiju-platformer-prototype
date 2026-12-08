@@ -35,6 +35,50 @@ test("diagonal resting noise and incidental cross-axis input do not require coun
   assert.deepEqual(stickWithDeadzone(1, 0.15), { x: 1, z: 0 });
   assert.deepEqual(stickWithDeadzone(-0.1, -1), { x: 0, z: -1 });
 });
+test("L2 holds guard and must be released after clearing or disconnecting", () => {
+  const controller = new Controller();
+  controller.sample([pad()]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, true);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, true);
+  controller.clear();
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, false);
+  controller.sample([pad()]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, true);
+  assert.equal(controller.sample([]).blockHeld, false);
+  // A missing controller is not evidence that its trigger was released.
+  controller.sample([]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, false);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, false);
+  controller.sample([pad()]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, true);
+});
+
+test("clearing while disconnected waits for a connected neutral sample", () => {
+  const controller = new Controller();
+  controller.sample([pad()]);
+  controller.sample([]);
+  controller.clear();
+  for (let i = 0; i < 5; i++) controller.sample([]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, false);
+  controller.sample([pad()]);
+  assert.equal(controller.sample([pad([0, 0], [6])]).blockHeld, true);
+});
+
+test("losing the active pad suppresses held inputs on a replacement pad", () => {
+  const controller = new Controller();
+  controller.sample([pad()]);
+  const replacement = { ...pad([1, 0], [0, 1, 2, 3, 4, 6, 7, 9]), index: 1 };
+  const state = controller.sample([null, replacement]);
+  assert.equal(state.disconnected, true);
+  assert.equal(state.connected, true);
+  for (const key of ["jumpPressed", "jumpHeld", "dashPressed", "attackPressed",
+    "fireballPressed", "specialPressed", "specialHeld", "blockHeld", "confirm",
+    "back", "pause", "restart"] as const) assert.equal(state[key], false, key);
+  assert.equal(state.x, 0);
+  controller.sample([{ ...pad(), index: 1 }]);
+  assert.equal(controller.sample([replacement]).blockHeld, true);
+});
+
 test("Cross is edge-triggered for jump/select but remains held for jump height", () => {
   const controller = new Controller();
   controller.sample([pad()]);

@@ -23,9 +23,12 @@
       } from "/src/animation.ts";
       import { HUMAN_ZOMBIE } from "/src/enemy-view.ts";
       import { SOLARGON_COMBAT } from "/src/player-combat-view.ts";
+      import { GRAVITON, GRAVITON_COMBAT } from "/src/graviton.ts";
       const sheet = new URLSearchParams(location.search).get("sheet");
       const manifest =
-        sheet === "human"
+        sheet === "graviton-movement" ? GRAVITON
+        : sheet === "graviton-combat" ? GRAVITON_COMBAT
+        : sheet === "human"
           ? HUMAN_ZOMBIE
           : sheet === "fall"
             ? {

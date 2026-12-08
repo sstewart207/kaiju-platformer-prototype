@@ -48,6 +48,7 @@ export interface Fireball {
 }
 
 export class PlayerVitals {
+  blockHit?: (incoming: Vec3) => boolean;
   health = ENEMY.playerHealth;
   invulnerable = 0;
   tick() {
@@ -57,8 +58,9 @@ export class PlayerVitals {
     this.health = ENEMY.playerHealth;
     this.invulnerable = 0;
   }
-  damage() {
+  damage(incoming?: Vec3) {
     if (this.invulnerable > 0 || this.health <= 0) return false;
+    if (incoming && this.blockHit?.(incoming)) return false;
     this.health--;
     this.invulnerable = ENEMY.invulnerability;
     return true;
@@ -315,8 +317,8 @@ export class Combat {
     this.actionTime = 0;
     this.hitThisSwing = false;
   }
-  private damagePlayer() {
-    return this.vitals.damage();
+  private damagePlayer(incoming: Vec3) {
+    return this.vitals.damage(incoming);
   }
   hit(
     damage = 1,
@@ -455,7 +457,7 @@ export class Combat {
               target,
             )
           ) {
-            if (this.damagePlayer()) {
+            if (this.damagePlayer(this.aim)) {
               this.meleeHits++;
               this.impacts.push({
                 position: { ...target.position, y: target.position.y + 0.25 },
@@ -620,7 +622,7 @@ export class Combat {
         segmentDistance(ball.position, endpoint, closest) <
         MOVEMENT.radius + ENEMY.fireballRadius
       ) {
-        if (this.damagePlayer()) this.projectileHits++;
+        if (this.damagePlayer(ball.direction)) this.projectileHits++;
         this.impacts.push({
           position: { ...endpoint },
           direction: { ...ball.direction },

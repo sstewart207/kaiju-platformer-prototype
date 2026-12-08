@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Graviton walk cycle</title>
+<style>body{margin:0;background:#263b48}canvas{display:block;image-rendering:pixelated;width:100vw;height:auto}button{position:absolute;top:20px;left:20px;padding:8px 16px}</style></head>
+<body><button id="toggle">PAUSE</button>
+<script type="module">
+import * as THREE from "three";
+import { CharacterSprite } from "/src/animation.ts";
+import { GRAVITON } from "/src/graviton.ts";
+const renderer = new THREE.WebGLRenderer({ antialias:false, preserveDrawingBuffer:true });
+renderer.setPixelRatio(1); renderer.setSize(1920,1080); renderer.setClearColor("#263b48");
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-6.4,6.4,3.6,-3.6,0.1,100);
+camera.position.z=10; camera.updateMatrixWorld();
+const texture = await new THREE.TextureLoader().loadAsync(GRAVITON.atlas);
+const directions=["right","left","front","back"];
+const sprites=directions.map((direction,index)=>{
+  const character=new CharacterSprite(GRAVITON,texture.clone());
+  scene.add(character.sprite);
+  return { character,direction,x:-4.8+index*3.2 };
+});
+let auto=true,elapsed=0,last=performance.now();
+function sample(time){
+  elapsed=time;
+  const feet=[];
+  sprites.forEach(({character,direction,x})=>{
+    character.update({x,y:0,z:0},"running",direction,0,camera,7.2/1080,time);
+    const frame=GRAVITON.frames[direction][0];
+    const points=GRAVITON.walkMotion.footCenters[direction].map(u=>({
+      x:Math.round((x+(u-frame.groundX)*character.sprite.scale.x+6.4)*150),
+      y:540,
+    }));
+    feet.push({direction,points});
+  });
+  renderer.render(scene,camera);
+  return feet;
+}
+window.walkCheck={sample:(time)=>{auto=false;return sample(time)},play:()=>{auto=true;last=performance.now()}};
+document.querySelector("#toggle").onclick=()=>{auto=!auto;document.querySelector("#toggle").textContent=auto?"PAUSE":"PLAY";last=performance.now()};
+function frame(now){if(auto)sample(elapsed+Math.min(.1,(now-last)/1000));last=now;requestAnimationFrame(frame)}
+sample(0);window.walkCheckReady=true;requestAnimationFrame(frame);
+</script></body></html>

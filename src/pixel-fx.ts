@@ -1,5 +1,22 @@
 import * as THREE from "three";
 import manifest from "../art/effects/pixelfx-manifest.json";
+import type { PlayableCharacterManifest } from "./types";
+
+/** Reuse shared effects without borrowing Solargon's gold palette. */
+export function recolorPixelEffect(material: THREE.Material, palette: PlayableCharacterManifest["palette"]) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.fxPrimary = { value: new THREE.Color(palette.primary) };
+    shader.uniforms.fxHighlight = { value: new THREE.Color(palette.highlight) };
+    shader.fragmentShader = "uniform vec3 fxPrimary; uniform vec3 fxHighlight;\n" + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+      #include <map_fragment>
+      float fxValue = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+      diffuseColor.rgb = mix(fxPrimary * fxValue, fxHighlight,
+        smoothstep(0.65, 1.0, fxValue));
+    `);
+  };
+  material.customProgramCacheKey = () => `palette:${palette.primary}:${palette.highlight}`;
+}
 
 export type PixelFxName = keyof typeof manifest;
 const textures = new Map<PixelFxName, THREE.Texture>();

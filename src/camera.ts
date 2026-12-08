@@ -8,7 +8,8 @@ export class FollowCamera {
   private focus = new THREE.Vector3();
   private offset = new THREE.Vector3(0, 16, 20);
   private initialized = false;
-  constructor(renderHeight = RENDER_HEIGHT) {
+  constructor(renderHeight = RENDER_HEIGHT, offset?: Vec3) {
+    if (offset) this.offset.set(offset.x, offset.y, offset.z);
     this.pixelSize = 18 / renderHeight;
     this.camera = new THREE.OrthographicCamera(
       (-18 * 16) / 9 / 2,
@@ -47,6 +48,18 @@ export class FollowCamera {
       up,
       Math.round(sy / this.pixelSize) * this.pixelSize - sy,
     );
+    this.camera.updateMatrixWorld();
+  }
+  /** Render-only, pixel-snapped kick; simulation age freezes it on pause. */
+  solarKick(fireAge: number) {
+    const envelope = Math.max(0, 1 - fireAge / 0.14) ** 2;
+    if (envelope === 0) return;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    this.camera.position.addScaledVector(right,
+      Math.round(Math.cos(fireAge * 115) * envelope * -4) * this.pixelSize);
+    this.camera.position.addScaledVector(up,
+      Math.round(Math.cos(fireAge * 89) * envelope * 2) * this.pixelSize);
     this.camera.updateMatrixWorld();
   }
 }

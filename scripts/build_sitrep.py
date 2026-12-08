@@ -12,14 +12,15 @@ root = Path(__file__).resolve().parent.parent
 out = root / 'output' / 'pdf'
 out.mkdir(parents=True, exist_ok=True)
 styles = getSampleStyleSheet()
-styles.add(ParagraphStyle(name='MemoTitle', fontName='Helvetica-Bold', fontSize=22, leading=26, spaceAfter=9, textColor=colors.black))
+styles.add(ParagraphStyle(name='MemoTitle', fontName='Helvetica-Bold', fontSize=20, leading=24, spaceAfter=9, textColor=colors.black))
 styles.add(ParagraphStyle(name='MemoBody', fontName='Helvetica', fontSize=10, leading=14, spaceAfter=7, textColor=colors.HexColor('#263b3c')))
-styles.add(ParagraphStyle(name='MemoHeading', fontName='Helvetica-Bold', fontSize=13, leading=17, spaceBefore=11, spaceAfter=6, textColor=colors.black))
+styles.add(ParagraphStyle(name='MemoHeading', fontName='Helvetica-Bold', fontSize=12, leading=16, spaceBefore=9, spaceAfter=6, textColor=colors.black))
 styles.add(ParagraphStyle(name='MemoSmall', fontName='Helvetica', fontSize=8, leading=11, spaceAfter=6, textColor=colors.HexColor('#566c69')))
 def inline(text):
     text=escape(text).replace(' · ', ' / ').replace(' × ', ' x ')
     text=re.sub(r'\*\*(.*?)\*\*',r'<b>\1</b>',text)
     text=re.sub(r'`(.*?)`',r'<font name="Courier">\1</font>',text)
+    text=re.sub(r'(https?://[^\s<]+)',r'<link href="\1" color="#185a70">\1</link>',text)
     return text
 
 story=[]
@@ -40,7 +41,6 @@ for line in source:
     if not line.strip():continue
     if line.startswith('# '):story.append(Paragraph(inline(line[2:]),styles['MemoTitle']))
     elif line.startswith('## '):
-        if line=='## Validation and limits':story.append(PageBreak())
         story.append(Paragraph(inline(line[3:]),styles['MemoHeading']))
     elif line.startswith('- '):story.append(Paragraph('• '+inline(line[2:]),styles['MemoBody']))
     else:story.append(Paragraph(inline(line),styles['MemoSmall' if line.startswith('October ') else 'MemoBody']))

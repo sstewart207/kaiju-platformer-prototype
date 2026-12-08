@@ -13,6 +13,7 @@ export interface MovementInput {
   specialPressed?: boolean;
   specialHeld?: boolean;
   fireballPressed?: boolean;
+  blockHeld?: boolean;
 }
 export type AnimationState =
   | "idle"
@@ -39,6 +40,12 @@ export interface SpriteMotionOptions {
   breathing?: { pixels: number; seconds: number };
   hair?: { pixels: number; seconds: number; from: number };
 }
+export interface WalkMotionOptions {
+  seconds: number;
+  stride: number;
+  lift: number;
+  footCenters: Record<Direction, readonly [number, number]>;
+}
 export interface SpriteAtlas {
   atlas: string;
   columns: number;
@@ -55,6 +62,8 @@ export interface CharacterManifest<State extends string = AnimationState>
   animations: Record<State, AnimationClip>;
   stateAtlases?: Partial<Record<State, SpriteAtlas>>;
   secondaryMotion?: SpriteMotionOptions;
+  occlusionColor?: string;
+  walkMotion?: WalkMotionOptions;
 }
 export interface PlayableCharacterManifest extends CharacterManifest {
   palette: {
@@ -70,5 +79,5 @@ export interface PlatformSpec {
   width: number;
   depth: number;
   section: number;
-  moving?: { axis: "x" | "z"; distance: number; period: number };
+  moving?: { axis: "x" | "y" | "z"; distance: number; period: number };
 }

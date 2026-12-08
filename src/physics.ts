@@ -11,6 +11,15 @@ import {
   ARCH_REMNANTS,
 } from "./course";
 import type { PlatformSpec, Vec3 } from "./types";
+import type { PathRamp, RuinWall } from "./course";
+
+export interface PhysicsCourse {
+  ground: { x: number; z: number; top: number; width: number; depth: number };
+  platforms: readonly PlatformSpec[];
+  ramps: readonly PathRamp[];
+  walls: readonly RuinWall[];
+  finish: Vec3;
+}
 
 export const FIXED_DT = 1 / 60;
 export interface PlatformBody {
@@ -22,22 +31,25 @@ export interface PlatformBody {
 export class Physics {
   readonly world = new RAPIER.World({ x: 0, y: -26, z: 0 });
   readonly platforms: PlatformBody[] = [];
-  constructor() {
+  constructor(course?: PhysicsCourse) {
+    const ground = course?.ground ?? GROUND, ramps = course?.ramps ?? PATH_RAMPS,
+      walls = course?.walls ?? RUIN_WALLS, platforms = course?.platforms ?? PLATFORMS,
+      finish = course?.finish ?? FINISH;
     this.world.timestep = FIXED_DT;
     this.world.createCollider(
       RAPIER.ColliderDesc.cuboid(
-        GROUND.width / 2,
+        ground.width / 2,
         2,
-        GROUND.depth / 2,
-      ).setTranslation(GROUND.x, GROUND.top - 2, GROUND.z),
+        ground.depth / 2,
+      ).setTranslation(ground.x, ground.top - 2, ground.z),
     );
-    for (const ramp of PATH_RAMPS) {
+    for (const ramp of ramps) {
       const mesh = rampMesh(ramp);
       this.world.createCollider(
         RAPIER.ColliderDesc.trimesh(mesh.vertices, mesh.indices),
       );
     }
-    for (const wall of RUIN_WALLS)
+    for (const wall of walls)
       this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(
           wall.width / 2,
@@ -45,7 +57,7 @@ export class Physics {
           wall.depth / 2,
         ).setTranslation(wall.x, wall.y, wall.z),
       );
-    for (const arch of ARCH_REMNANTS) {
+    for (const arch of course ? [] : ARCH_REMNANTS) {
       for (const side of [-1, 1])
         this.world.createCollider(
           RAPIER.ColliderDesc.cylinder(1.55, 0.4).setTranslation(
@@ -63,7 +75,7 @@ export class Physics {
           ),
         );
     }
-    for (const spec of PLATFORMS) {
+    for (const spec of platforms) {
       const height = 2.8;
       const descriptor = spec.moving
         ? RAPIER.RigidBodyDesc.kinematicPositionBased()
@@ -85,7 +97,7 @@ export class Physics {
         collider,
         delta: { x: 0, y: 0, z: 0 },
       });
-      for (const prop of ruinPillars(spec)) {
+      for (const prop of course ? [] : ruinPillars(spec)) {
         const x = spec.x + prop.x,
           z = spec.z + prop.z;
         this.world.createCollider(
@@ -115,16 +127,16 @@ export class Physics {
     for (const side of [-1, 1])
       this.world.createCollider(
         RAPIER.ColliderDesc.cylinder(1.9, 0.5).setTranslation(
-          FINISH.x + side * 1.8,
-          FINISH.y + 1.9,
-          FINISH.z - 2.5,
+          finish.x + side * 1.8,
+          finish.y + 1.9,
+          finish.z - 2.5,
         ),
       );
     this.world.createCollider(
       RAPIER.ColliderDesc.cuboid(2.4, 0.225, 0.6).setTranslation(
-        FINISH.x,
-        FINISH.y + 3.9,
-        FINISH.z - 2.5,
+        finish.x,
+        finish.y + 3.9,
+        finish.z - 2.5,
       ),
     );
     this.world.step();
@@ -134,7 +146,7 @@ export class Physics {
       if (!platform.spec.moving) continue;
       const next = platformPosition(platform.spec, time);
       const current = platform.body.translation();
-      platform.delta = { x: next.x - current.x, y: 0, z: next.z - current.z };
+      platform.delta = { x: next.x - current.x, y: next.y - 1.4 - current.y, z: next.z - current.z };
       // Update the collision surface before the character's move-and-slide query.
       // Carry is applied explicitly by Player, so no predicted platform velocity is needed.
       const translation = { x: next.x, y: next.y - 1.4, z: next.z };

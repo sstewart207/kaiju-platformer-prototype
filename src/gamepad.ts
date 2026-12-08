@@ -45,6 +45,9 @@ export class Controller {
         (p) =>
           p?.connected && p.index === this.index && p.mapping === "standard",
       );
+    // Enforce release here even when keyboard use bypasses the pause path.
+    // Missing pads cannot rearm input; only a connected neutral sample can.
+    if (disconnected) this.clear();
     const unsupported = !pad && pads.some((p) => p?.connected);
     const empty = {
       x: 0,
@@ -55,6 +58,7 @@ export class Controller {
       specialPressed: false,
       fireballPressed: false,
       specialHeld: false,
+      blockHeld: false,
       jumpHeld: false,
       confirm: false,
       back: false,
@@ -105,6 +109,7 @@ export class Controller {
       specialPressed: edge(7),
       fireballPressed: edge(4),
       specialHeld: !!buttons[7],
+      blockHeld: !!buttons[6],
       jumpHeld: !!buttons[0],
       confirm: edge(0),
       back: edge(1),

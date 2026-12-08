@@ -1,5 +1,13 @@
 # Combat effects — November 2, 2026
 
+## Current Solar Ray presentation — December 7, 2026
+
+The current beam replaces the stretched baked stream with `src/solar-ray-vfx.ts`: a camera-facing procedural shader with a white-hot core, gold surround, orange edge falloff, mouth-to-tip taper and world-length ripples/filaments. It reads the simulated advancing front, width and wall-clipped range. A fixed pool of 28 instances supplies inward charge motes or scattering mouth/front sparks; separate shader planes supply the mouth burst, compact endpoint flare and pulsing charge aura. One non-shadow-casting local light warms nearby scenery. Character textures remain unchanged and nearest-neighbor sampled.
+
+Held charge remains 0.35 seconds; the approved tap burst fires on release for 0.20 seconds, while holding sustains firing until release/exhaustion. Recovery remains 0.24 seconds. Damage, aim commitment, brace, stamina and cancel behavior are unchanged. `player-combat-view.ts` adds slight planted compression/recoil, `camera.ts` adds a brief pixel-snapped render-only kick, and `impact-audio.ts` adds a rising charge tone and layered release sound via `solarFires`. All visual timing comes from attack ages, so pause freezes it and interruption/restart removes it. No full-screen bloom or new raster VFX assets are required.
+
+Current captures: [charge](../playtest/solar-ray-polish/charge.png), [release](../playtest/solar-ray-polish/release.png), [beam](../playtest/solar-ray-polish/beam.png), [wall contact](../playtest/solar-ray-polish/wall-impact.png). Human feel/audio review remains pending. The older `solar-ray`, `solar-front` and source modules below are preserved for provenance; baking them does not regenerate the current procedural beam. The baked `solar-mouth` is still used for fireball windup, and existing PixelFX hit sparks remain tied to real hits.
+
 ## Next guard reference — November 23, 2026
 
 Shane's follow-up selected a short upright crescent ahead of Solargon for the elevated gameplay camera. Its bright gold edge and faint pixel pattern should make the protected direction readable while following his position and facing during held block. Flash at actual attack contacts. Schedule this implementation after the break, followed by Graviton's 2D sprite preview and level planning.
@@ -10,7 +18,7 @@ Proposed adaptation uses a short upright gold/cream front panel, a quiet continu
 
 ## Solar animation update — November 23, 2026
 
-The fireball launch correction sweeps from the body to the directional mouth offset, then initializes both interpolation endpoints at that mouth position. Its atlas tail reveals according to distance traveled, preserving the head pivot and avoiding a full-length trail behind Solargon at birth. The front-facing sprite's mouth socket blends onto the simulation path over the first body-width. Close-wall sweeps and damage still use the projectile simulation. The separate local block prototype and planned shield remain pending team playtesting.
+The fireball launch correction sweeps from the body to the directional mouth offset, then initializes both interpolation endpoints at that mouth position. Its atlas tail reveals according to distance traveled, preserving the head pivot and avoiding a full-length trail behind Solargon at birth. The front-facing sprite's mouth socket blends onto the simulation path over the first body-width. Close-wall sweeps and damage still use the projectile simulation. Step 2, adding a block button, is recorded in TODO.md for later work.
 
 The local solar pass replaces the cropped arcane beam with three original effect modules in `scripts/effects/`: `solar-stream.js`, `solar-mouth.js` and `solar-front.js`. They use the pinned PixelFX painter and existing bake pipeline. Run `node scripts/bake-pixelfx.mjs` to regenerate their atlases and metadata. The stream's dark amber envelope contains moving gold knots and a fine hot core. Its mesh stays inside the simulated segment and thickness. The separate mouth and front effects stay clamped by cover and available beam length. Existing player hit sparks still originate at actual hits. Current ray geometry uses one textured layer.
 

@@ -55,6 +55,7 @@ export class Player {
   jumps = 0;
   landings = 0;
   attackMotion = { x: 0, z: 0, speed: 0, moveScale: 1 };
+  guardMoveScale = 1;
   constructor(private physics: Physics) {
     this.body = physics.world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
@@ -101,6 +102,7 @@ export class Player {
     this.landings = 0;
     this.dashes = 0;
     this.attackMotion = { x: 0, z: 0, speed: 0, moveScale: 1 };
+    this.guardMoveScale = 1;
   }
   update(input: MovementInput) {
     const dt = FIXED_DT;
@@ -112,8 +114,8 @@ export class Player {
       ? MOVEMENT.bufferTime
       : Math.max(0, this.buffer - dt);
     const movement = cameraMovement(input.x, input.z);
-    movement.x *= this.attackMotion.moveScale;
-    movement.z *= this.attackMotion.moveScale;
+    movement.x *= this.attackMotion.moveScale * this.guardMoveScale;
+    movement.z *= this.attackMotion.moveScale * this.guardMoveScale;
     const hasInput = input.x !== 0 || input.z !== 0;
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.dashTime = Math.max(0, this.dashTime - dt);
@@ -188,7 +190,7 @@ export class Player {
     // Sweep platform transport separately from downward ground contact. Rapier's
     // contact skin can otherwise swallow tiny tangential carry displacements.
     let base = this.previous;
-    if (support && (carry.x !== 0 || carry.z !== 0)) {
+    if (support && (Math.abs(carry.x) > 1e-7 || Math.abs(carry.y) > 1e-7 || Math.abs(carry.z) > 1e-7)) {
       this.controller.computeColliderMovement(
         this.collider,
         carry,

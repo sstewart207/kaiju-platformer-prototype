@@ -15,30 +15,50 @@ import { FollowCamera } from "./camera";
 import { RuinsWorld } from "./world";
 import { CharacterSprite, SOLARGON, SOLARGON_FALL } from "./animation";
 import { KillObjective, RUINS_LEVEL } from "./level-objective";
-import { FINISH, PLATFORMS, SPAWN, COURSE_GATES } from "./course";
+import { FINISH as RUINS_FINISH, PLATFORMS as RUINS_PLATFORMS, SPAWN as RUINS_SPAWN, COURSE_GATES as RUINS_GATES } from "./course";
 import { UI } from "./ui";
 import { FixedClock } from "./timestep";
 import type { Vec3 } from "./types";
 import { RENDER_WIDTH, RENDER_HEIGHT } from "./rendering";
-import { Combat, ENCOUNTERS, ENEMY, PlayerVitals } from "./combat";
+import { Combat, ENCOUNTERS as RUINS_ENCOUNTERS, ENEMY, PlayerVitals } from "./combat";
 import { EnemyView, HUMAN_ZOMBIE } from "./enemy-view";
 import { PlayerAttacks, ATTACK, type CombatPose } from "./player-attacks";
 import { PlayerCombatView, SOLARGON_COMBAT, SOLARGON_SOLAR } from "./player-combat-view";
-import { CHECKPOINTS } from "./course-extension";
+import { CHECKPOINTS as RUINS_CHECKPOINTS } from "./course-extension";
 import { DashLines } from "./dash-lines";
 import { ImpactAudio } from "./impact-audio";
 import { STAMINA } from "./stamina";
+import { PlayerGuard } from "./player-guard";
+import { BlockView } from "./block-view";
 import { loadPixelFx } from "./pixel-fx";
+import { GRAVITON, GRAVITON_COMBAT, characterControls } from "./graviton";
+import { WalkSparkles } from "./walk-sparkles";
+import { GravitonWorld } from "./graviton-world";
+import {
+  GRAVITON_SPAWN, GRAVITON_FINISH, GRAVITON_PLATFORMS, GRAVITON_RAMPS, GRAVITON_WALLS,
+  GRAVITON_GROUND, GRAVITON_ENCOUNTERS, GRAVITON_CHECKPOINTS, GRAVITON_RELAYS,
+  GRAVITON_WALK_ROUTE, GRAVITY_ORBS, gravityOrbPosition, RelayObjective,
+} from "./graviton-level";
 
 const ui = new UI();
 async function boot() {
+  // Each course owns its physics/scene lifecycle. Selecting another character
+  // on the title screen starts its course through the same clean boot path.
+  const gravitonCourse = ui.character === "graviton";
+  const SPAWN = gravitonCourse ? GRAVITON_SPAWN : RUINS_SPAWN;
+  const FINISH = gravitonCourse ? GRAVITON_FINISH : RUINS_FINISH;
+  const PLATFORMS = gravitonCourse ? GRAVITON_PLATFORMS : RUINS_PLATFORMS;
+  const COURSE_GATES = gravitonCourse ? [] : RUINS_GATES;
+  const CHECKPOINTS = gravitonCourse ? GRAVITON_CHECKPOINTS : RUINS_CHECKPOINTS;
+  const ENCOUNTERS = gravitonCourse ? GRAVITON_ENCOUNTERS : RUINS_ENCOUNTERS;
+  const relays = new RelayObjective();
   await RAPIER.init();
   await loadPixelFx();
   // Isolate movement regressions locally; public builds always include combat.
   const combatEnabled = !(
     import.meta.env.DEV && new URLSearchParams(location.search).has("peaceful")
   );
-  const [texture, enemyTexture, combatTexture, fallTexture, solarTexture] = await Promise.all(
+  const [texture, enemyTexture, combatTexture, fallTexture, solarTexture, gravitonTexture, gravitonCombatTexture] = await Promise.all(
     [
       new THREE.TextureLoader().loadAsync(SOLARGON.atlas),
       combatEnabled
@@ -47,8 +67,14 @@ async function boot() {
       new THREE.TextureLoader().loadAsync(SOLARGON_COMBAT.atlas),
       new THREE.TextureLoader().loadAsync(SOLARGON_FALL.atlas),
       new THREE.TextureLoader().loadAsync(SOLARGON_SOLAR.atlas),
+      new THREE.TextureLoader().loadAsync(GRAVITON.atlas),
+      new THREE.TextureLoader().loadAsync(GRAVITON_COMBAT.atlas),
     ],
   );
+  const environment = gravitonCourse ? await Promise.all(
+    ["graviton-basalt-floor-v1.png", "graviton-basalt-cliff-v1.png", "graviton-cosmic-sky-v1.png"]
+      .map(name => new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/environments/${name}`)),
+  ) : null;
   const canvas = document.getElementById("world") as HTMLCanvasElement;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -62,16 +88,23 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
-  const physics = new Physics(),
+  const physics = new Physics(gravitonCourse ? {
+      ground: GRAVITON_GROUND, platforms: PLATFORMS, ramps: GRAVITON_RAMPS,
+      walls: GRAVITON_WALLS, finish: FINISH,
+    } : undefined),
     player = new Player(physics),
     input = new Input(),
-    camera = new FollowCamera(),
-    world = new RuinsWorld();
-  const character = new CharacterSprite(SOLARGON, texture, {
-    falling: fallTexture,
-  });
+    camera = new FollowCamera(RENDER_HEIGHT, gravitonCourse ? { x: 0, y: 6, z: 26 } : undefined),
+    world = gravitonCourse ? new GravitonWorld({floor:environment![0],cliff:environment![1],sky:environment![2]}) : new RuinsWorld();
+  player.reset(SPAWN);
+  physics.step();
+  const characters = {
+    solargon: new CharacterSprite(SOLARGON, texture, { falling: fallTexture }),
+    graviton: new CharacterSprite(GRAVITON, gravitonTexture),
+  };
+  let character = characters[ui.character];
   const objective = new KillObjective(
-    RUINS_LEVEL.killTarget,
+    gravitonCourse ? ENCOUNTERS.length : RUINS_LEVEL.killTarget,
     ENCOUNTERS.length,
   );
   const vitals = new PlayerVitals();
@@ -83,16 +116,44 @@ async function boot() {
     ? enemies.map(() => new EnemyView(world.scene, enemyTexture))
     : [];
   const attacks = new PlayerAttacks(physics);
+  const guard = new PlayerGuard(attacks.stamina);
+  const blockViews = {
+    solargon: new BlockView(world.scene),
+    graviton: new BlockView(world.scene, GRAVITON.palette),
+  };
+  let blockView = blockViews[ui.character];
+  vitals.blockHit = (incoming) => guard.tryBlock(incoming, player.direction);
   const impactAudio = new ImpactAudio();
-  const combatView = new PlayerCombatView(world.scene, combatTexture, solarTexture);
+  const combatViews = {
+    solargon: new PlayerCombatView(world.scene, combatTexture, solarTexture),
+    graviton: new PlayerCombatView(world.scene, gravitonCombatTexture, gravitonCombatTexture,
+      GRAVITON_COMBAT, GRAVITON.palette),
+  };
+  let combatView = combatViews[ui.character];
   let defeatTime = 0;
   let displayPose: CombatPose | null = null;
   if (!combatEnabled)
     enemies.forEach((enemy) => enemy.collider.setEnabled(false));
   document.getElementById("health")!.hidden = !combatEnabled;
-  world.scene.add(character.sprite, character.occludedSprite);
-  const dashLines = new DashLines(SOLARGON.palette);
-  world.scene.add(dashLines.mesh);
+  const characterDashes = { solargon: new DashLines(SOLARGON.palette), graviton: new DashLines(GRAVITON.palette) };
+  let dashLines = characterDashes[ui.character];
+  for (const id of ["solargon", "graviton"] as const) {
+    characters[id].sprite.visible = characters[id].occludedSprite.visible = false;
+    combatViews[id].character.sprite.visible = combatViews[id].character.occludedSprite.visible = false;
+    world.scene.add(characters[id].sprite, characters[id].occludedSprite, characterDashes[id].mesh);
+  }
+  const walkSparkles = new WalkSparkles(GRAVITON.palette);
+  world.scene.add(walkSparkles.mesh);
+  ui.onCharacterChange = id => {
+    character.sprite.visible = character.occludedSprite.visible = false;
+    combatView.character.sprite.visible = combatView.character.occludedSprite.visible = false;
+    dashLines.mesh.visible = false;
+    character = characters[id];
+    combatView = combatViews[id];
+    dashLines = characterDashes[id];
+    blockView = blockViews[id];
+    walkSparkles.reset();
+  };
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.52, 20),
     new THREE.MeshBasicMaterial({
@@ -120,6 +181,8 @@ async function boot() {
   function resetCombat(preserveKills = false) {
     vitals.reset();
     attacks.reset();
+    guard.reset();
+    walkSparkles.reset();
     defeatTime = 0;
     enemies.forEach((enemy, index) => {
       enemy.reset(preserveKills && objective.has(index));
@@ -127,7 +190,15 @@ async function boot() {
     });
   }
   function restart() {
+    if ((ui.character === "graviton") !== gravitonCourse) {
+      const url = new URL(location.href);
+      url.searchParams.set("character", ui.character);
+      url.searchParams.set("play", "1");
+      location.assign(url.href);
+      return;
+    }
     objective.reset();
+    relays.reset();
     time = 0;
     elapsed = 0;
     falls = 0;
@@ -155,7 +226,7 @@ async function boot() {
         });
         platform.delta = { x: 0, y: 0, z: 0 };
       }
-    player.reset();
+    player.reset(SPAWN);
     resetCombat();
     physics.step();
     camera.update(SPAWN, { x: 0, y: 0, z: 0 }, 0, true);
@@ -171,6 +242,8 @@ async function boot() {
     void ui.respawnFlash();
   }
   function pause() {
+    guard.cancel();
+    player.guardMoveScale = 1;
     attacks.clearBuffered();
     if (ui.screen === "playing") {
       input.clear();
@@ -221,16 +294,31 @@ async function boot() {
       return;
     }
     time += FIXED_DT;
-    physics.updatePlatforms(time);
+    physics.updatePlatforms(gravitonCourse
+      ? (relays.activatedAt[0] < 0 ? 0 : time - relays.activatedAt[0]) : time);
     if (combatEnabled) enemies.forEach((enemy) => enemy.beginStep());
-    const controls = input.read();
+    const controls = characterControls(ui.character, input.read());
+    guard.update(controls, player, attacks.kind !== null);
     player.update(controls);
     physics.step();
     attacks.update(controls, player, combatEnabled ? enemies : []);
+    if (attacks.kind || !player.grounded || player.dashing) guard.cancel();
+    walkSparkles.step(
+      ui.character === "graviton" && player.animation === "running" && player.grounded &&
+      !attacks.kind && !guard.blocking && vitals.health > 0 &&
+      Math.hypot(player.velocity.x, player.velocity.z) > 0.2,
+      player.position, player.velocity,
+    );
     if (combatEnabled) {
       const healthBeforeEnemies = vitals.health;
       vitals.tick();
       enemies.forEach((enemy) => enemy.update(player));
+      if (gravitonCourse) GRAVITY_ORBS.forEach((_, index) => {
+        const orb = gravityOrbPosition(index, time), p = player.position;
+        const dx = p.x - orb.x, dz = p.z - orb.z;
+        if (Math.hypot(dx, dz) < 0.9 && Math.abs(p.y - orb.y) < 0.95)
+          vitals.damage({ x: dx, y: 0, z: dz });
+      });
       if (vitals.health < healthBeforeEnemies) attacks.interruptSolar(player);
       enemies.forEach((enemy, index) => {
         if (enemy.hp <= 0) objective.record(index);
@@ -239,9 +327,12 @@ async function boot() {
     if (combat.health <= 0) {
       input.clear();
       attacks.cancel();
+      guard.cancel();
+      walkSparkles.reset();
       return;
     }
     const position = player.position;
+    if (gravitonCourse && relays.update(position, player.grounded, time)) impactAudio.relayActivated();
     if (position.y < -12) {
       falls++;
       recover();
@@ -288,13 +379,15 @@ async function boot() {
     if (
       player.grounded &&
       gatesPassed === COURSE_GATES.length &&
-      (objective.unlocked || !combatEnabled) &&
+      (gravitonCourse ? relays.unlocked : (objective.unlocked || !combatEnabled)) &&
       Math.hypot(position.x - FINISH.x, position.z - FINISH.z) < 1.55 &&
       Math.abs(position.y - FOOT_OFFSET - FINISH.y) < 0.25
     ) {
       input.clear();
       attacks.cancel();
-      ui.show("finished", falls, objective.kills, objective.target);
+      guard.cancel();
+      ui.show("finished", falls, gravitonCourse ? relays.count : objective.kills,
+        gravitonCourse ? GRAVITON_RELAYS.length : objective.target);
     }
   }
   function render(dt: number, alpha: number) {
@@ -306,6 +399,7 @@ async function boot() {
       z: THREE.MathUtils.lerp(player.previous.z, current.z, alpha),
     };
     camera.update(position, player.velocity, dt);
+    if (attacks.beamActive) camera.solarKick(attacks.solarFireAge);
     character.update(
       { x: position.x, y: position.y - FOOT_OFFSET + 0.02, z: position.z },
       player.animation,
@@ -336,8 +430,9 @@ async function boot() {
           : "defeat"
         : combat.invulnerable > ENEMY.invulnerability - 0.15
           ? "hurt"
-          : attacks.pose;
+          : guard.blocking ? "block" : attacks.pose;
     displayPose = pose;
+    blockView.update(guard, position, player.direction);
     const attackDirection = attacks.kind
       ? Math.abs(attacks.direction.x) > 0
         ? attacks.direction.x > 0
@@ -360,6 +455,7 @@ async function boot() {
       opacity,
       alpha,
     );
+    walkSparkles.update(camera.camera, camera.pixelSize, alpha);
     enemyViews.forEach((view, i) =>
       view.update(enemies[i], camera.camera, camera.pixelSize, dt, alpha),
     );
@@ -370,8 +466,11 @@ async function boot() {
       attacks.stamina.value >= STAMINA.solar,
     );
     ui.updateStamina(attacks.stamina.value);
-    ui.updateObjective(objective.kills, objective.target);
-    world.setExitUnlocked(objective.unlocked || !combatEnabled);
+    ui.updateGuard(guard.blocking, guard.recovery > 0);
+    ui.updateObjective(gravitonCourse ? relays.count : objective.kills,
+      gravitonCourse ? GRAVITON_RELAYS.length : objective.target, gravitonCourse ? "RELAYS" : "KILLS");
+    world.setExitUnlocked(gravitonCourse ? relays.unlocked : (objective.unlocked || !combatEnabled));
+    if (world instanceof GravitonWorld) world.setRelays(relays.activatedAt);
     const ground = physics.groundBelow(current, player.collider);
     shadow.visible = !!ground;
     if (ground) {
@@ -447,6 +546,11 @@ async function boot() {
           character.sprite.material.map?.image as HTMLImageElement | undefined
         )?.src,
         direction: player.direction,
+        character: ui.character,
+        level: gravitonCourse ? "graviton" : "ruins",
+        relays: { count: relays.count, activatedAt: [...relays.activatedAt] },
+        animationFrame: character.frameIndex,
+        walkSparkles: walkSparkles.snapshot(),
         screen: ui.screen,
         time,
         elapsed,
@@ -462,12 +566,17 @@ async function boot() {
         checkpoint,
         kills: objective.kills,
         killTarget: objective.target,
-        exitUnlocked: objective.unlocked,
+        exitUnlocked: gravitonCourse ? relays.unlocked : objective.unlocked,
         defeatTime,
         displayPose,
         combat: {
           enabled: combatEnabled,
           health: combat.health,
+          blocking: guard.blocking,
+          guardBroken: guard.broken,
+          guardRecovery: guard.recovery,
+          blocks: guard.blocks,
+          guardBreaks: guard.breaks,
           enemyHp: combat.hp,
           enemyPosition: combat.position,
           action: combat.action,
@@ -547,9 +656,12 @@ async function boot() {
         camera.update(position, { x: 0, y: 0, z: 0 }, 0, true);
       },
       course: PLATFORMS,
+      levelFeatures: gravitonCourse ? { relays: GRAVITON_RELAYS, finish: GRAVITON_FINISH,
+        ground: GRAVITON_GROUND, route: GRAVITON_WALK_ROUTE } : null,
     };
     Object.assign(window, { __solargon: debug });
   }
+  if (new URLSearchParams(location.search).get("play") === "1") restart();
 }
 boot().catch((error: unknown) => {
   console.error(error);

@@ -9,8 +9,8 @@ export class ImpactAudio {
   private lastImpact = 0;
   private swings = 0;
   private shots = 0;
-  private beams = 0;
   private fires = 0;
+  private charge: { tone: OscillatorNode; gain: GainNode } | null = null;
   private breath: {
     source: AudioBufferSourceNode;
     tone: OscillatorNode;
@@ -39,17 +39,29 @@ export class ImpactAudio {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
   }
+  relayActivated() {
+    const context=this.context;
+    if (!context || context.state!=="running" || !this.output) return;
+    [330,495,660].forEach((frequency,index)=>{
+      const tone=context.createOscillator(),gain=context.createGain(),now=context.currentTime+index*.035;
+      tone.type="sine";tone.frequency.value=frequency;
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.008);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+.25);
+      tone.connect(gain).connect(this.output!);tone.start(now);tone.stop(now+.27);
+      tone.onended=()=>{tone.disconnect();gain.disconnect();};
+    });
+  }
   update(attacks: PlayerAttacks, playing = true) {
+    this.chargeSound(playing && attacks.solarPhase === "charge",
+      Math.min(1, attacks.age / ATTACK.solarCharge));
     this.breathSound(playing && attacks.beamActive, attacks.solarFireAge);
     if (!playing) return;
     if (attacks.swings > this.swings) this.air(1400, 500, 0.11, 0.07);
     if (attacks.projectiles.shots > this.shots) this.air(2200, 850, 0.14, 0.09);
-    if (attacks.beams > this.beams)
-      this.air(220, 1100, ATTACK.solarCharge, 0.045);
-    if (attacks.solarFires > this.fires) this.air(1600, 280, 0.16, 0.13);
+    // solarFires is the single release hook, shared by tap and held breath.
+    if (attacks.solarFires > this.fires) this.solarRelease();
     this.swings = attacks.swings;
     this.shots = attacks.projectiles.shots;
-    this.beams = attacks.beams;
     this.fires = attacks.solarFires;
     for (const impact of attacks.impacts) {
       if (impact.id <= this.lastImpact) continue;
@@ -83,6 +95,46 @@ export class ImpactAudio {
         gain.disconnect();
       };
     }
+  }
+  private chargeSound(active: boolean, progress: number) {
+    const context = this.context;
+    if (!active || !context || context.state !== "running" || !this.output) {
+      if (this.charge && context) {
+        const { tone, gain } = this.charge;
+        this.charge = null;
+        gain.gain.setTargetAtTime(0, context.currentTime, 0.01);
+        tone.stop(context.currentTime + 0.06);
+        tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+      }
+      return;
+    }
+    if (!this.charge) {
+      const tone = context.createOscillator(), gain = context.createGain();
+      tone.type = "triangle";
+      gain.gain.value = 0;
+      tone.connect(gain).connect(this.output);
+      tone.start();
+      this.charge = { tone, gain };
+    }
+    this.charge.tone.frequency.setTargetAtTime(140 + progress ** 2 * 620, context.currentTime, 0.02);
+    this.charge.gain.gain.setTargetAtTime(0.008 + progress * 0.035, context.currentTime, 0.015);
+  }
+  private solarRelease() {
+    this.air(2400, 320, 0.22, 0.17);
+    const context = this.context;
+    if (!context || context.state !== "running" || !this.output) return;
+    const tone = context.createOscillator(), gain = context.createGain();
+    const now = context.currentTime;
+    tone.type = "sine";
+    tone.frequency.setValueAtTime(190, now);
+    tone.frequency.exponentialRampToValueAtTime(48, now + 0.18);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.20, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+    tone.connect(gain).connect(this.output);
+    tone.start(now);
+    tone.stop(now + 0.24);
+    tone.onended = () => { tone.disconnect(); gain.disconnect(); };
   }
   private breathSound(active: boolean, age: number) {
     const context = this.context;

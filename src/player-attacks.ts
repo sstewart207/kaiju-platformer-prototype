@@ -6,6 +6,7 @@ import { Stamina, STAMINA } from "./stamina";
 import { PlayerProjectiles } from "./player-projectiles";
 
 export type CombatPose =
+  | "block"
   | "swipeWindup"
   | "swipe"
   | "charge"

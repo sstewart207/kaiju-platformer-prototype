@@ -9,7 +9,7 @@ export class Input {
   private specialQueued = false;
   private fireballQueued = false;
   private controller = new Controller();
-  private pad = { x: 0, z: 0, jumpHeld: false, specialHeld: false };
+  private pad = { x: 0, z: 0, jumpHeld: false, specialHeld: false, blockHeld: false };
   source: "keyboard" | "gamepad" = "keyboard";
   onPause = () => {};
   onRestart = () => {};
@@ -43,6 +43,8 @@ export class Input {
           this.dashQueued = true;
         if (event.code === "Escape") this.onPause();
         if (event.code === "KeyR") this.onRestart();
+        if (event.code === "ArrowUp") this.onMenuMove(-1);
+        if (event.code === "ArrowDown") this.onMenuMove(1);
       }
       this.keys.add(event.code);
     });
@@ -65,7 +67,7 @@ export class Input {
     this.attackQueued = false;
     this.specialQueued = false;
     this.fireballQueued = false;
-    this.pad = { x: 0, z: 0, jumpHeld: false, specialHeld: false };
+    this.pad = { x: 0, z: 0, jumpHeld: false, specialHeld: false, blockHeld: false };
     this.controller.clear();
   }
   private setSource(source: "keyboard" | "gamepad") {
@@ -135,6 +137,7 @@ export class Input {
       specialPressed,
       fireballPressed,
       specialHeld: this.keys.has("KeyK") || this.pad.specialHeld,
+      blockHeld: this.keys.has("KeyF") || this.pad.blockHeld,
       jumpHeld: this.keys.has("Space") || this.pad.jumpHeld,
     };
   }

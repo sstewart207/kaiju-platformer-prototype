@@ -1,0 +1,53 @@
+{
+  "file": "art/concepts/graviton/neutral-preview-v1.png",
+  "size": [
+    1312,
+    1199
+  ],
+  "mode": "RGBA",
+  "alpha_extrema": [
+    0,
+    255
+  ],
+  "alpha_threshold_bounds": {
+    "0": [
+      0,
+      7,
+      1298,
+      1199
+    ],
+    "8": [
+      261,
+      124,
+      1043,
+      1039
+    ],
+    "32": [
+      261,
+      124,
+      1043,
+      1039
+    ],
+    "128": [
+      261,
+      125,
+      1043,
+      1039
+    ],
+    "240": [
+      262,
+      126,
+      1042,
+      1038
+    ]
+  },
+  "visible_margins_alpha_above_8": [
+    261,
+    124,
+    269,
+    160
+  ],
+  "transparent_corners": true,
+  "status": "neutral preview for visual review; not a gameplay animation atlas",
+  "notes": "Read-only measurement of original generated pixels. Very faint background alpha, if present below threshold 8, is included in threshold-0 bounds."
+}
