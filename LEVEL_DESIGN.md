@@ -1,5 +1,9 @@
 # Course design
 
+## Character ownership
+
+Each level belongs exclusively to its character: Solargon → Ruins; Graviton → Graviton's cosmic course. `src/character-levels.ts` is the shared ownership mapping for character selection, boot and launch URLs. A conflicting `level` query is normalized to the character's own level, and cannot grant cross-character access. The active character and course remain fixed during a run, recovery and restart. Changing character returns to the dedicated selection screen and starts a clean course lifecycle; it does not swap models in the old world.
+
 ## Graviton's course — December 7, 2026
 
 Graviton now starts a separate local course rather than a recolor of Ruins. Shane's [environment reference](art/references/graviton-level-reference.png) establishes a violet cosmic sky, cyan energy, fractured basalt and crystals. The first playable pass emphasizes a short route with a mechanical change in each section. Human review of fun and readability is still required.

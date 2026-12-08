@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#123f43" />
-    <title>Untitled Kaiju Project · Ruins</title>
+    <title>Select Character · Untitled Kaiju Project</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E☀%3C/text%3E%3C/svg%3E"
@@ -50,17 +50,27 @@
         ><span><kbd>SPACE</kbd> HOLD TO JUMP HIGHER</span
         ><span><kbd>R</kbd> RESTART</span>
       </div>
-      <div id="overlay" class="overlay">
+      <div id="overlay" class="overlay" data-screen="title">
         <section class="menu" aria-labelledby="menu-title">
           <div class="eyebrow" id="menu-eyebrow"></div>
           <div class="menu-emblem">✦</div>
-          <h1 id="menu-title">UNTITLED</h1>
-          <div id="menu-subtitle">RUINS</div>
+          <h1 id="menu-title">SELECT CHARACTER</h1>
+          <div id="menu-subtitle" hidden>RUINS</div>
           <p id="menu-description"></p>
           <fieldset id="character-select">
-            <legend>CHARACTER</legend>
-            <button id="choose-solargon" type="button" aria-pressed="true" disabled>Solargon</button>
-            <button id="choose-graviton" type="button" aria-pressed="false" disabled>Graviton</button>
+            <legend class="sr-only">CHARACTER</legend>
+            <button id="choose-solargon" class="character-card" type="button" aria-label="Solargon" aria-pressed="true" aria-describedby="solargon-level" disabled>
+              <span class="character-art" aria-hidden="true"><canvas id="portrait-solargon"></canvas></span>
+              <span class="character-name">SOLARGON</span>
+              <span class="character-level" id="solargon-level"><span>LEVEL</span> RUINS</span>
+              <span class="selection-mark" aria-hidden="true">✓</span>
+            </button>
+            <button id="choose-graviton" class="character-card" type="button" aria-label="Graviton" aria-pressed="false" aria-describedby="graviton-level" disabled>
+              <span class="character-art" aria-hidden="true"><canvas id="portrait-graviton"></canvas></span>
+              <span class="character-name">GRAVITON</span>
+              <span class="character-level" id="graviton-level"><span>LEVEL</span> GRAVITON'S LEVEL</span>
+              <span class="selection-mark" aria-hidden="true">✓</span>
+            </button>
           </fieldset>
           <button id="primary-button" class="primary-button" disabled>
             Loading…
@@ -68,6 +78,7 @@
           <button id="secondary-button" class="secondary-button" hidden>
             Start over
           </button>
+          <button id="characters-button" class="secondary-button" hidden>CHARACTERS</button>
           <p class="menu-footer" id="menu-footer">
             WASD / arrows Move · Space Jump · Shift Dash · Esc Pause
           </p>

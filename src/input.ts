@@ -16,6 +16,7 @@ export class Input {
   onConfirm = () => {};
   onBack = () => {};
   onMenuMove = (_direction: number) => {};
+  onMenuHorizontal = (_direction: number) => {};
   onDisconnect = () => {};
   onSource = (
     _source: "keyboard" | "gamepad",
@@ -35,6 +36,7 @@ export class Input {
       )
         event.preventDefault();
       if (!event.repeat) {
+        if (event.code === "Enter") { event.preventDefault(); this.onConfirm(); }
         if (event.code === "Space") this.jumpQueued = true;
         if (event.code === "KeyJ") this.attackQueued = true;
         if (event.code === "KeyK") this.specialQueued = true;
@@ -45,6 +47,8 @@ export class Input {
         if (event.code === "KeyR") this.onRestart();
         if (event.code === "ArrowUp") this.onMenuMove(-1);
         if (event.code === "ArrowDown") this.onMenuMove(1);
+        if (event.code === "ArrowLeft") this.onMenuHorizontal(-1);
+        if (event.code === "ArrowRight") this.onMenuHorizontal(1);
       }
       this.keys.add(event.code);
     });
@@ -106,6 +110,7 @@ export class Input {
     if (state.specialPressed) this.specialQueued = true;
     if (state.fireballPressed) this.fireballQueued = true;
     if (state.nav) this.onMenuMove(state.nav);
+    else if (state.navX) this.onMenuHorizontal(state.navX);
     if (state.pause) this.onPause();
     else if (state.back) this.onBack();
     else if (state.restart) this.onRestart();

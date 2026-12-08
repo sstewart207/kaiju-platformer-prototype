@@ -114,7 +114,7 @@ test("keyboard character choice preserves Solargon as the default", async ({ pag
   expect((await state(page)).animationAtlas).toContain("solargon-atlas-v2.png");
 });
 
-test("synthetic DualSense selects Graviton, walks with glints and guards with L2", async ({ page }) => {
+test("synthetic DualSense selects Graviton horizontally, walks with glints and guards with L2", async ({ page }) => {
   await page.addInitScript(() => {
     const fixture = { pressed: [] as number[] };
     Object.assign(window, { gravitonPad: fixture });
@@ -129,7 +129,7 @@ test("synthetic DualSense selects Graviton, walks with glints and guards with L2
     (window as unknown as { gravitonPad: { pressed: number[] } }).gravitonPad.pressed = buttons;
     window.__solargon.advance(frames);
   }, { buttons, frames });
-  await sample([13]);
+  await sample([15]);
   expect((await state(page)).character).toBe("graviton");
   await sample([]);
   const navigation=page.waitForURL(/character=graviton/);
