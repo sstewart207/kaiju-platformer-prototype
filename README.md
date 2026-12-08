@@ -14,6 +14,37 @@ Solargon can use a longer claw slash with knockback, chain three fireballs, or h
 
 Course tests run around 144 FPS on the development laptop. Shane reports DualSense working in his October 26 playtest. Chromebook performance and USB/Bluetooth-specific checks remain pending.
 
+## Run locally
+
+Use Node.js 22.12+ or 24 LTS. From this folder:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite, normally http://127.0.0.1:5173/. The first installation needs internet access. All game artwork and fonts are served locally afterward.
+
+```powershell
+npm run build        # Strict TypeScript check and production build
+npm run preview      # Serve the production build
+npm test             # Physics/controller regression tests
+npm run test:browser # Edge browser tests on Windows
+```
+
+The browser tests use an installed Microsoft Edge. For other operating systems, change the Playwright channel in its config to an installed browser.
+
+## Publishing
+
+GitHub Pages hosts the `dist` build. `.github/workflows/pages.yml` checks and deploys pushes to `main` using standard GitHub-hosted runners. The build uses the repository subpath, and the sprite URL follows Vite's base URL. Local development and preview keep the normal `/` path.
+
+To run the optional anonymous hosted-build smoke test in PowerShell:
+
+```powershell
+$env:PLAYTEST_URL='https://sstewart207.github.io/kaiju-platformer-prototype/'
+npm run test:browser -- --grep 'published game'
+```
+
 ## Controls
 
 The local December 7 build adds Graviton to the title screen. Choose a character with its button or Up/Down, then Start. Graviton has his own movement/combat draft artwork, a single glossy black eye, and small violet/cyan sparkles while walking. Movement, jump, dash, melee and block use the same controls. Fireball and Solar Ray are Solargon-only; Graviton's black-hole ability is still pending. His art is AI-generated pixel-style artwork, not a hand-pixeled native 96 × 96 atlas. See [the art bible](ART_DIRECTION.md) and [generation notes](art/concepts/graviton/GENERATION.md).
