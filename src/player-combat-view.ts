@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { CharacterSprite } from "./animation";
-import type { CharacterManifest, Direction, SpriteAtlas, Vec3 } from "./types";
+import type { CharacterManifest, Direction, SpriteAtlas, Vec3, PlayableCharacterManifest } from "./types";
 import { ATTACK, type CombatPose, type PlayerAttacks } from "./player-attacks";
 import atlas from "../art/solargon-combat-v1.audit.json";
 import solarAtlas from "../art/solargon-solar-v2.audit.json";
@@ -33,6 +33,7 @@ export const SOLARGON_COMBAT: CharacterManifest<CombatPose> = {
     recover: SOLARGON_SOLAR,
   },
   animations: {
+    block: { frames: [0], fps: 1, loop: false },
     swipeWindup: { frames: [0], fps: 1, loop: false },
     swipe: { frames: [1], fps: 1, loop: false },
     charge: { frames: [0, 1, 3], fps: 3 / ATTACK.solarCharge, loop: false },
@@ -49,13 +50,15 @@ export class PlayerCombatView {
     scene: THREE.Scene,
     texture: THREE.Texture,
     solarTexture: THREE.Texture,
+    private manifest: CharacterManifest<CombatPose> = SOLARGON_COMBAT,
+    palette?: PlayableCharacterManifest["palette"],
   ) {
-    this.character = new CharacterSprite(SOLARGON_COMBAT, texture, {
+    this.character = new CharacterSprite(manifest, texture, manifest.stateAtlases ? {
       charge: solarTexture,
       beam: solarTexture,
       recover: solarTexture,
-    });
-    this.effects = new AttackEffects(scene);
+    } : {});
+    this.effects = new AttackEffects(scene, palette);
     scene.add(this.character.sprite, this.character.occludedSprite);
   }
   update(
@@ -88,7 +91,7 @@ export class PlayerCombatView {
         animationTime = attack.solarRecoveryProgress * ATTACK.solarRecovery;
       this.character.update(
         position,
-        recovering ? "swipeWindup" : pose,
+        recovering ? (this.manifest.name === "Graviton" ? "recover" : "swipeWindup") : pose,
         direction,
         attack.hitStopped ? 0 : dt,
         camera,
@@ -107,10 +110,16 @@ export class PlayerCombatView {
         this.character.sprite,
         this.character.occludedSprite,
       ]) {
-        // The new solar sheet carries jaw, neck and wing motion in the art.
-        // Keep its planted feet stable instead of rotating the whole drawing.
+        // Small anchored compression adds anticipation without moving the feet.
         if (pose === "charge" || pose === "beam" || pose === "recover") {
           sprite.material.rotation = 0;
+          if (breath) {
+            const charge = pose === "charge" ? Math.min(1, attack.age / ATTACK.solarCharge) : 0;
+            const kick = pose === "beam" ? Math.max(0, 1 - attack.solarFireAge / 0.12) : 0;
+            const settle = pose === "recover" ? 1 - attack.solarRecoveryProgress : 0;
+            sprite.scale.x *= 1 + charge * 0.035 - kick * 0.055 + settle * 0.015;
+            sprite.scale.y *= 1 - charge * 0.045 + kick * 0.025 - settle * 0.015;
+          }
           continue;
         }
         sprite.material.rotation = rotation;

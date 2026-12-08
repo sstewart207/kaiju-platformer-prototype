@@ -1,8 +1,18 @@
 # QA results — October 28, 2026
 
-## November 24 — browser combat release
+## December 7 — Graviton's separate cosmic course
 
-The release passed 63 unit tests, the production build, and all 48 enabled browser tests in an isolated worktree. The two opt-in checks for hosted deployment and the hardware course benchmark were skipped in this local suite. Tests cover complete keyboard routes, checkpoints, combat, effects, synthetic controllers, solar phases, sprite crops and pause/restart. The production build uses the GitHub Pages repository base path. Block/shield source, input mappings, UI and tests are excluded from this release. Physical controller and Chromebook checks remain pending.
+79 unit tests, 29 focused Edge browser checks and the production build pass. The browser group covers Graviton's full three-relay walking route, contact damage/protection from orbiting hazards, pause, checkpoint recovery, restart, one-action title selection/course loading, his existing movement/combat/glints and two-foot gait; it also reruns Solargon's full walking/shortcut routes, moving shuttle recovery, input/DualSense simulations and Solar Ray presentation. Five Graviton route/hazard/progress/selection/performance checks were repeated after the final crystal winding and ramp UV fixes. A final visual-only slab offset removes coplanar hidden faces against the ground.
+
+The Rapier unit check carries an idle player up and down through the entire five-second gravity-lift cycle. Another drives the actual Player along the broad route with cardinal inputs, no jumps and no falls, reaching all three relay heights. Browser traversal likewise completes the portal objective with zero falls. Scripted peaceful traversal establishes route connectivity; it is not a normal combat clear, human completion time or evidence that the course is fun.
+
+The 1920 × 1080 Graviton starting-area walking/glint performance check passes its >=55 FPS and <18.18 ms p95 limits in headless Edge on the development laptop. This is a short starting-area check, not a complete-course hardware benchmark or Chromebook result. Generated sky/rock images are draft environment art. Physical DualSense and human audio/visual/route review remain pending. The local build has not been published.
+
+Inspected captures: [entry](art/playtest/graviton-level/entry.png), [upper deck](art/playtest/graviton-level/orbital-deck.png), [hazard court](art/playtest/graviton-level/hazard-court.png), [portal results](art/playtest/graviton-level/complete.png). [Environment assets, provenance and exact prompts](art/environments/graviton/GENERATION.md).
+
+## November 23 — directional guard
+
+Production build, 70 unit tests and 23 focused browser tests passed. Guard-specific checks exercise actual zombie swipes and projectile contacts, rear damage, shared stamina under multiple hits, guard break and release-to-rearm behavior, movement slowdown, attack/jump/dash cancellation, pause, restart and simulated L2/disconnect. Captures are `art/playtest/solargon-block-melee.png` and `solargon-block-fireball.png`. Gamepad checks use synthetic snapshots. Physical L2 and human combat feel remain pending.
 
 ## November 5 — slightly longer claw reach
 

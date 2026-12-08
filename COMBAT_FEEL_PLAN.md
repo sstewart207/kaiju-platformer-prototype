@@ -1,5 +1,11 @@
 # Combat follow-up
 
+## November 23 — directional guard
+
+Hold F / L2 to block while grounded. Initial tuning uses a 120-degree frontal cone, 35% walking speed, 8 stamina/second upkeep, and 25 stamina per blocked hit. A successful block prevents health damage and consumes incoming projectiles. Rear and side attacks outside the cone still deal damage. Several attackers share the same stamina pool; an unaffordable hit deals normal damage and breaks guard for 0.45 seconds. Release block before rearming it. Attacks, jumping and dashing lower the guard. Pause, focus loss, controller disconnect and restart clear it through the existing input lifecycle.
+
+The prototype uses the existing raised-paw pose and a depth-tested gold frontal guard arc that flashes at contact. Proper authored guard animation and human balance review remain pending. Implementation is in `player-guard.ts`; enemy melee and projectile contacts both consult the same shared-vitals guard callback. Controls use keyboard F and standard Gamepad button 6, L2 / LT.
+
 November 2 local follow-up: PixelFX sheets replace primitive effect geometry for both sides. Claw animation is retimed to the existing strike window; fireballs churn with directional flame/smoke tails, charges gather motes, the ray streams, and contact sparks disperse for 0.5 seconds. Zombie strike art now selects its actual contact pose at the active phase. Zombie melee uses a shared 0.6 half-width and conservatively wall-clipped 1.6 reach; lateral or covered bodies outside that footprint are not hit. Charge/release body accents reuse existing character poses. Core player attack timings, costs, inputs and fixed-step physics remain unchanged. See `art/effects/README.md` for source, license and regeneration.
 
 Status: second combat pass, October 28, 2026. Readability and collision changes reviewed by Sarah (game mechanics subagent). Human feel/balance review remains pending.

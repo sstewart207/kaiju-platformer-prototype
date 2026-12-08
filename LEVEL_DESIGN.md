@@ -1,4 +1,25 @@
-# Ruins course design
+# Course design
+
+## Graviton's course — December 7, 2026
+
+Graviton now starts a separate local course rather than a recolor of Ruins. Shane's [environment reference](art/references/graviton-level-reference.png) establishes a violet cosmic sky, cyan energy, fractured basalt and crystals. The first playable pass emphasizes a short route with a mechanical change in each section. Human review of fun and readability is still required.
+
+| Section | Main route | Optional action |
+| --- | --- | --- |
+| Crystal approach | Reach the first cyan relay; it powers the lift | Jump/dash around the crystal pillar and engage or avoid the first zombies |
+| Orbital crossing | Follow the broad lower terrace and ramp to the elevated second relay | Catch the vertical lift at x=38, z=-5 to reach the deck directly |
+| Hazard court | Use the wide lower lane to reach the third relay | Cross the orbiting hazards and jump the low breaks for a more direct line |
+| Portal approach | All three relays open the exit; take the broad rising connection | Dash through the final approach or fight the optional enemy |
+
+Relays activate on grounded contact at the correct height, in any order. There is no enemy-clear quota in this course. Relay progress and defeated enemies survive checkpoint recovery; R/Restart clears them. Two checkpoints restore health. The first relay starts the lift's five-second up/down cycle; the lift carries an idle player in both directions. Hazard positions are shared by rendering and damage, and use normal damage protection and guard handling. Pausing freezes simulation-driven motion, progress and effects.
+
+Ground extends continuously beneath every connection; the main route completes with no jumps or falls. The upper deck also has a broad ramp, so catching the lift is optional. These choices preserve the approved grounded movement while using floating monuments in distant scenery. The existing character sprites, walking gait, glints, controls, fixed-step physics and axis alignment remain in use. Graviton's camera pitch is lower than Ruins for a clearer silhouette against the cosmic backdrop; yaw and input axes remain aligned.
+
+`src/graviton-level.ts` owns collision/layout, relays, encounters, orbit paths and safe route data. `src/graviton-world.ts` renders that data. `Physics` accepts course data while retaining Ruins as its default; moving platforms now carry vertical as well as horizontal displacement. Choosing another character loads the matching course and starts it from the same Start action, without keeping an abandoned physics/renderer scene alive.
+
+This pass retains broad slab collision shapes with textured/faceted cliff aprons. It does not reproduce the concept's isolated gap-jumping islands, implement Graviton's usable black-hole attack, add new enemy types or publish the local build. [Environment assets and exact prompts](art/environments/graviton/GENERATION.md).
+
+## Ruins
 
 The project has no game title yet. **Ruins** is the name of this test course, not a proposed game name.
 

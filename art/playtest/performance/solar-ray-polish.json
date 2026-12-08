@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-07",
+  "sustainedRay": {
+    "fps": 217.8724881732564,
+    "p95": 4.300000000000182,
+    "samples": 502,
+    "browser": "Edge headless, 1920x1080 viewport/render buffer; sustained ray at start, 12 enemies enabled",
+    "errors": []
+  },
+  "mixedCombat": {
+    "fps": 239.99999999999997,
+    "p95": 4.300000000000182,
+    "samples": 600,
+    "browser": "Edge headless 1920x1080, three fireballs then held ray until stamina exhaustion; starting area, 12 enemies enabled",
+    "errors": []
+  },
+  "validation": "70 unit tests passed; Solar Ray and presentation browser checks passed; broader 31-test run had one L2 reconnect guard failure. Gamepad checks are synthetic."
+}

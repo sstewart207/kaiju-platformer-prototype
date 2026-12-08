@@ -1,6 +1,6 @@
 # Kaiju platformer art direction
 
-Use this document when creating or integrating Voidra, Graviton, Toxicraven, or Blizzardon. It records the working direction established by Solargon's first course. The current sprite artwork is still a draft pending visual review; its clipping and anatomy errors are not style requirements.
+This is the project's art bible, updated December 7, 2026. Use it when creating or integrating Solargon, Voidra, Graviton, Toxicraven, Blizzardon, enemies, or effects. It records the working direction established by Solargon's first course. The current sprite artwork is still a draft pending visual review; its clipping and anatomy errors are not style requirements.
 
 ## Reference priority
 
@@ -33,13 +33,29 @@ Dash feedback uses six small tapered speed lines behind the character, aligned t
 
 Keep the lines close to the silhouette, visible only during the burst and depth-tested against the world. Avoid full-screen streaks or extra text.
 
-Combat feedback uses the playable palette too: Solargon's attacks use gold and exposed cream highlights; zombie attacks use ember orange. The November 2 local pass uses animated PixelFX sheets for claw rakes, churning fireballs, charge motes, the streaming ray and directional contact sparks. Claw opening/closure is retimed to the existing active phase and dim follow-through, within the shared forward collision footprint. Keep visible length clipped to scenery, including corner cover. Fireball heads use their collision radius; trailing flames/smoke are cosmetic. The ray's camera-facing ribbon stays within its collision dimensions; the baked crop excludes source/end sprays, and the separate muzzle clamps to nearby cover. No opaque nested shells may hide bright cores. All effects are nearest-neighbour sampled and depth-tested, with frame selection tied to simulation ages so pause is exact. Keep body motion anchored. Charge/release accents and an explicitly timed zombie strike reuse draft poses; this pass does not supply a newly drawn limb cycle. Source and reproducible baking parameters: `art/effects/README.md`.
+Combat feedback uses the playable palette too: Solargon's attacks use gold and exposed cream/white highlights; zombie attacks use ember orange. Claws, fireballs and directional hit sparks use animated PixelFX sheets. Claw opening/closure is retimed to the existing active phase and dim follow-through, within the shared forward collision footprint. Keep visible length clipped to scenery, including corner cover. Fireball heads use their collision radius; trailing flames/smoke are cosmetic. Solar Ray now uses the procedural treatment below. Textured sprites retain nearest-neighbor sampling; procedural effects use crisp pixel-sized details with restrained soft light around them. Keep effects depth-tested and animation tied to simulation ages so pause is exact. Keep body motion anchored and never hide bright cores with opaque nested shells. Effects supplement the existing attack poses. Source and baking parameters: [effects notes](art/effects/README.md).
+
+### Solargon Solar Ray — December 7, 2026
+
+Use the existing `public/assets/solargon-solar-v2.png`: eight generated poses in each of four directions, with per-frame planted-foot anchors. Charge uses frames 0/1/3, firing 2/4/5/4, and recovery 6/7. Claw, hurt and defeat retain the earlier combat sheet. These remain draft drawings; the VFX update does not approve or replace their anatomy.
+
+| Phase | Current presentation and timing |
+| --- | --- |
+| Charge | Held input charges for 0.35 seconds. A braced inhale and slight anchored compression accompany golden motes converging on the raised mouth, growing mouth/chest glow, a pulsing aura and rising synthesized sound. |
+| Fire | A responsive tap fires on release for 0.20 seconds; holding sustains the braced beam while stamina permits. Use a tight mouth origin widening into a white-hot core, yellow/gold surround and soft orange falloff. Small animated ripples/filaments, a distinct muzzle burst, a brightness spike, local warm light, brief recoil and a pixel-snapped camera kick mark release. |
+| Recovery | Held-fire release stops damage immediately. A short cosmetic beam collapse leads into 0.24-second recovery. Remove charge motes, endpoint flare and solar light when interrupted or reset. |
+
+The beam follows the simulated advancing front and wall-clipped range. Its luminous core communicates the hit region; the faint surrounding glow, muzzle flash and sparks are cosmetic. Add a compact flare and scattering sparks at the wave front, wall contact or maximum range; actual enemy hits retain their directional contact effects. Do not extend a stretched texture through cover. The held attack commits aim and plants Solargon; dash, jump and incoming damage interrupt it. Preserve the approved quick tap's movement and responsiveness.
+
+`src/solar-ray-vfx.ts` owns the procedural shader, pooled particles, aura, flares and one local light. `src/player-combat-view.ts`, `src/camera.ts` and `src/impact-audio.ts` provide anchored motion, a short render-only kick and charge/release sound. Reuse the `solarFires` release event for future audio. No new character pixels, full-screen bloom pass, combat tuning or UI prose were added.
+
+Review [charge](art/playtest/solar-ray-polish/charge.png), [release](art/playtest/solar-ray-polish/release.png), [beam](art/playtest/solar-ray-polish/beam.png) and [wall contact](art/playtest/solar-ray-polish/wall-impact.png) at normal 1920 × 1080 gameplay size. Procedural VFX are usable without new artwork; a hand-authored mouth corona/contact sequence and recorded audio could refine them later. Human feel/art review and physical controller testing remain pending. The older baked solar stream is preserved as source history, not the current beam renderer.
+
+### Guard visual status
+
+Held F/L2 currently reuses the raised-paw draft pose with a small gold guard effect. The approved future visual is a short upright crescent just ahead of Solargon, with a bright gold edge, faint pixel pattern and flashes at actual contacts. That crescent visual remains pending; keep it separate from Solar Ray's charge aura.
 
 ### Rendering constants
-
-The November 23 local pass adds `solargon-solar-v2.png` with eight generated poses in each of the four directions. Inhale, release, firing and recovery use the new sheet; claw, hurt and defeat retain the previous combat sheet. Solar frames follow the simulation phase clock and retain per-frame planted-foot anchors. The generated artwork remains pending Shane and Patrick's visual review. The ray uses a custom amber-edged stream with traveling gold surges, a separate mouth corona and a compact wave front. Source and regeneration details are in `art/effects/README.md`.
-
-The later November 2 ray redesign supersedes the free-moving ray: show a clear 0.35-second windup, a planted firing pose with committed aim, a finite expanding front, and recoil/recovery on release. Body and rim stay inside the shared growing collision cross-section; a short collapsing afterglow is cosmetic and cannot damage. Align side-view charge energy with the raised-mouth pose rather than hiding it inside the head. Use anchored pose changes and a thicker stream, with no screen-wide bloom or extra UI prose. Dash/jump and incoming damage break the breath. This still reuses the existing character artwork.
 
 | Item | Current implementation |
 | --- | --- |
@@ -51,7 +67,7 @@ The later November 2 ray redesign supersedes the free-moving ray: show a clear 0
 | Solargon scale | Manifest size 2.4; visible size also depends on frame padding and aspect ratio |
 | Collision body | Capsule radius 0.34, half-height 0.4; feet 0.74 units below body center |
 | Shadow | Small contact shadow under the character; softens with jump height |
-| Interface | Sharp display-resolution text; plain labels and useful instructions |
+| Interface | Sharp display-resolution text; functional labels, controls, time/results and menu buttons only |
 
 Keep simulation positions continuous. Never change collision size to fit a wing or a tail. Align the planted feet to the shared ground point; the character's head and wings can extend beyond the capsule.
 
@@ -77,19 +93,53 @@ The descriptions below are observed from the supplied sheets. Effect suggestions
 
 | Character | Preserve from the source | Palette and silhouette separation | Later ability treatment |
 | --- | --- | --- | --- |
-| **Solargon** | Golden layered scales, crown-like horns, red eyes, cream belly, six legs, four wings and sun/star-tipped tail | Warm gold, ochre shadows and brown outline; broad winged silhouette | Solar beam: a short, readable gold/cream beam with a few square sparks |
+| **Solargon** | Golden layered scales, crown-like horns, red eyes, cream belly, six legs, four wings and sun/star-tipped tail | Warm gold, ochre shadows and brown outline; broad winged silhouette | Solar Ray: gathered gold charge, white-hot core, gold/orange falloff, muzzle burst and compact contact sparks; see current treatment above |
 | **Voidra** | Near-black body, purple swept horns, violet eyes, galaxy-pattern wing membranes and belly, pale lavender claws | Deep indigo/violet with sparse star clusters; expressive horns and wing shape | Teleport: brief violet departure/arrival marks, keeping the landing point readable |
-| **Graviton** | Dark purple body, angular head/back spikes, central dark chest orb, luminous blue-violet orbital ring around head/shoulders | More geometric and ring-dominated than Voidra; electric violet highlights against dark purple | Black hole: inward pull, orbiting energy and a collapse, adapted to his blue-violet palette |
+| **Graviton** | Dark purple body, one central glossy near-black teardrop eye with small white glints, angular head/back spikes, central dark chest orb, luminous blue-violet orbital ring around head/shoulders | More geometric and ring-dominated than Voidra; electric violet highlights against dark purple; no large white eye crescent | Black hole: inward pull, orbiting energy and a collapse, adapted to his blue-violet palette |
 | **Toxicraven** | Black feather/scale body, distinct hooked raven beak, lime eyes, green feather/spine accents, lime claws, biohazard chest mark | Sharp beak and feather silhouette; charcoal and acid green; do not turn it into a generic green dragon | Corrosive projectile: compact lime glob with a short, sparse trail |
 | **Blizzardon** | Rounded pale-blue body, white belly/claws, blue eyes, icy pale dorsal/head spikes and thick spiked tail | Cool blue/white, solid grounded silhouette; retain contrast against turquoise fog | Freeze: a small pale-blue burst and visible frost on the target |
 
 Blizzardon is the provisional fifth character from the brief. Use the **Blizzardon** panel in the original roster, not FrostbiteZilla, Frosthulu, or another ice-themed character. Use **Voidra** from that same roster, not Lunar Dreadnaught. Graviton and Voidra must remain visibly different even though their themes overlap.
 
-### Graviton effect reference
+### Graviton asset status and next art step
 
-For the next session after Shane's November 23 break, Graviton's character asset should be a 2D pixel-art sprite matching the browser build. Begin with a neutral character preview from the bottom-center reference panel below, preserving his dark purple body, angular spikes, dark chest singularity and luminous blue-violet orbital ring. Establish a consistent silhouette and palette before producing directional animation sheets. Graviton's level and black-hole gameplay are the next planning milestone. Additional original Solargon plush reference is expected later.
+Shane confirmed December 7 that the bottom-center Graviton panel in `art/references/graviton-toxicraven-reference.png` is the only available identity reference. Work from that panel; Solargon's gameplay atlas supplies pixel-art style, scale and camera treatment only. Preserve Graviton's dark purple body, angular spikes, black chest singularity and luminous blue-violet ring wrapping around his head/shoulders. Do not transfer Solargon's gold palette, six legs, wings or sun tail, and do not substitute the other purple character on the poster.
 
-Shane selected Graviton as the second kaiju to develop after Solargon on November 23, 2026. His signature ability is a black hole. Use [Sprite Fusion's Black Hole VFX](https://www.spritefusion.com/pixel-art-vfx/black-hole) as a future reference for inward pull, a luminous accretion disk and the final collapse. The source also offers jets and scene distortion for later evaluation. Its page lists the effect under the MIT license. Implementation belongs to Graviton's milestone.
+The current transparent neutral preview is saved below. It is a single full-body three-quarter pose facing right, generated from that panel and the Solargon style reference. Version 2 corrects the single eye toward the source's glossy near-black teardrop with small glints; version 1 is preserved. Shane subsequently requested walking sparkles and chose to make Graviton playable. The game now offers Solargon and Graviton on the title screen; Graviton uses his own movement and combat draft sheets rather than this neutral preview.
+
+These generated images are **AI-generated pixel-style drafts**, not hand-pixeled artwork or verified native 96 × 96 sprite grids. They have pixel-like clusters, additional colors and some soft edges. Nearest-neighbor rendering preserves their pixels but does not make the source hand-authored pixel art. Keep the strict shared grid/palette requirements below as the target for future finished art. Human identity, gait, anchor and transition review remains pending.
+
+![Graviton neutral pixel-art preview v2](art/concepts/graviton/neutral-preview-v2.png)
+
+| Asset | Status as of December 7, 2026 |
+| --- | --- |
+| Original concept | Present: bottom-center panel in `art/references/graviton-toxicraven-reference.png`; only confirmed identity source |
+| Neutral pixel-art preview | Present: `art/concepts/graviton/neutral-preview-v2.png`; eye revision for review; v1 preserved |
+| Provenance and transparency audit | Present: `art/concepts/graviton/GENERATION.md` and per-version `.audit.json` files |
+| Directional movement sheet | Present: `public/assets/graviton-movement-v2.png`; four directions, nine poses per row; distinct jump/fall; dash reuses land |
+| Combat sheet | Present: `public/assets/graviton-combat-v1.png`; guard, claw windup/strike/recovery, hurt and defeat in four directions |
+| Runtime frame/anchor metadata and manifest | Present: `art/graviton-movement-v2.audit.json`, `art/graviton-combat-v1.audit.json`, `src/graviton.ts`; preview audits remain separate |
+| Walking sparkles | Present: `src/walk-sparkles.ts`; small violet/cyan/white glints emitted during actual grounded walking, with drift/twinkle/fade and pause/reset behavior |
+| Walking gait | Corrected after Shane's dragging-foot feedback: frame 0 plus `src/walk-motion.ts` independently articulates both lower legs in opposite lift/support phases; source walk frames 2–5 are retained but no longer played |
+| Playable scope | Title selection, walking/jumping/dash, basic melee, block, damage/recovery and a separate cosmic course; keyboard and synthetic DualSense checks |
+| Level environment | First playable draft: purple basalt, cyan/violet crystals and energy, singularity sky, three relays, gravity lift and orbiting hazards; human review pending |
+| Black-hole VFX and gameplay | Not implemented; a reference link is saved below |
+
+Inspect the current right/left/front/back movement and combat drafts against the original at normal 1920 × 1080 gameplay size. The read-only `scripts/audit-graviton-sprites.py` measures Graviton's own crop rectangles, row baselines and per-sheet world scale; do not reuse Solargon's audit cuts. Keep the eye and chest hidden in back views, the orbit ring readable, and feet stable across poses. The current integrated sheets have no detected cell-boundary contacts at the runtime alpha threshold. Human visual approval and physical DualSense playtesting are still separate. Provenance and exact prompts: [generation notes](art/concepts/graviton/GENERATION.md) and [atlas prompts](art/concepts/graviton/ATLAS_PROMPTS.md).
+
+Shane requested small animated sparkles during walking on December 7. The implemented effect uses sparse violet/cyan/white pixel glints that drift around or trail the moving character, without obscuring his eye or chest. Keep it separate from the sprite pixels, stop new emissions at idle/attacks/dash, and allow the last glints to fade. Sparkles follow actual walking state and share the simulation clock so pause/restart behavior stays predictable. Graviton's claw contacts, dash lines and guard also use his violet/cyan palette. Solargon's fireball and Solar Ray remain specific to Solargon; do not give those gold attacks to Graviton as a stand-in for his future black hole.
+
+The original drawn walk loop left one foot looking planted throughout. The current 0.48-second render-only gait gives each foot its own lifted swing and zero-lift support phase, with opposite phases and side-view fore/aft travel. Calibrated lower-leg weights preserve the head, eye, orbit ring, chest, source pixels and UVs. Clear this deformation for idle, jump/fall, dash and combat; share it with the occlusion sprite and freeze it on pause. Both feet must visibly lift during a full loop in every direction; merely cycling distinct frame numbers is insufficient validation. Two unsuccessful generated redraws were rejected rather than integrated. [Walking correction and exact prompts](art/concepts/graviton/WALK_FIX_NOTES.md). This remains a draft cutout-style gait for human feel review.
+
+Shane selected Graviton as the second kaiju on November 23, 2026. His signature ability is a black hole. [Sprite Fusion's Black Hole VFX](https://www.spritefusion.com/pixel-art-vfx/black-hole) is a saved future reference for inward pull, an orbiting disk and collapse in Graviton's blue-violet palette. The link is research, not a shipped Graviton asset.
+
+### Graviton's level environment
+
+Shane supplied [this scene reference](art/references/graviton-level-reference.png) on December 7 and explicitly rejected Ruins' bland Flash-game feel. Use its fractured graphite/amethyst rock, luminous cyan arcs, magenta crystal accents and huge turbulent singularity as the environment direction. The poster title and decorative wording do not belong in the game. It does not replace Graviton's original identity reference.
+
+The first local course uses generated basalt floor/cliff materials and a new background-only sky plate, faceted procedural crystals and cliff aprons, floating distant monuments, animated relay rings, a vertical energy lift, orbiting spiked hazards and a portal. Keep solid ground and broad connected routes: the reference's isolated jumping islands are not the approved movement layout. Floating fragments belong in distant scenery. The lower camera pitch applies only to this course and preserves the existing route/input yaw alignment and 1920 × 1080 render.
+
+These environment images are AI-generated stylized drafts, not hand-pixeled art. Avoid claiming final pixel-grid cleanup or finished rock geometry. Preserve the character sprites, nearest-neighbor sampling and readable contrast against dark rock. [Runtime asset paths, generation provenance and exact prompts](art/environments/graviton/GENERATION.md). Graviton's black-hole attack remains separate pending gameplay work.
 
 ### Source sheets
 
@@ -113,7 +163,7 @@ The user authorized bipedal human zombies for the combat milestone on October 27
 
 Current zombie: two arms, two legs, olive skin, messy dark hair, amber eyes, torn plum shirt, charcoal trousers and brown boots. Match Solargon's chunky outlines and compact pixel-art treatment; avoid realistic horror or gore. Zombies swipe up close and throw fireballs from a hand. The neutral preview is `art/concepts/human-zombies/walker-preview-v1.png`; active atlas is `public/assets/human-zombie-atlas-v1.png`. Visible standing height is 2.1 world units; compare beside Solargon rather than shrinking enemies by default. Behavior, physics and artwork remain separate.
 
-Solargon's separate `public/assets/solargon-combat-v1.png` provides four-direction swipe preparation/strike, solar charge/release, hit recoil and defeat poses. These are generated draft poses; anatomy consistency and animation transitions still need team review. Keep the existing movement atlas. Falling still shares jump art. Neither draft is a final character-design approval. Full prompts and provenance: `art/concepts/human-zombies/GENERATION.md`.
+Solargon's separate `public/assets/solargon-combat-v1.png` provides four-direction swipe preparation/strike, hit recoil and defeat poses. Charge/release, sustained breath and recovery use `public/assets/solargon-solar-v2.png`; descent uses `public/assets/solargon-fall-v1.png`, separate from jump art. Keep the existing movement atlas. These are generated draft poses; anatomy consistency and transitions still need team review. Full prompts and provenance: `art/GENERATION.md` and `art/concepts/human-zombies/GENERATION.md`.
 
 ### Shared asset requirements
 

@@ -262,6 +262,39 @@ h1 {
   letter-spacing: 2px;
   box-shadow: 0 5px 20px #123c3f33;
 }
+
+#character-select {
+  border: 0;
+  padding: 0;
+  margin: 16px 0 22px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+#character-select legend {
+  margin: 0 auto 10px;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+#character-select button {
+  padding: 9px 20px;
+  border: 1px solid #fff6d44d;
+  background: #123f4399;
+  color: #fff6d4;
+  border-radius: 3px;
+  font-size: 19px;
+}
+#character-select button[aria-pressed="true"] {
+  background: #ffe19a;
+  border-color: #ffe19a;
+  color: #23483e;
+}
+#game[data-character="graviton"] .sun-mark { color: #c9a0ff; }
+#game[data-character="graviton"] #choose-graviton[aria-pressed="true"] {
+  background: #d0b5ff;
+  border-color: #d0b5ff;
+  color: #28183f;
+}
 .primary-button:hover {
   background: #fff0bd;
   transform: translateY(-1px);

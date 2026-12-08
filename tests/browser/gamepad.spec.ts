@@ -60,6 +60,59 @@ async function sample(
   );
 }
 
+test("L2 blocks a zombie strike and disconnect clears guard until the trigger is released", async ({page}) => {
+  await setup(page);
+  await page.getByRole("button", {name:"START",exact:true}).click();
+  await sample(page, [], [0, 0], 20);
+  await page.evaluate(() => window.__solargon.teleport({x:19.2,y:.75,z:-11}));
+  await sample(page, [], [-1, 0]);
+  await sample(page, [6], [0, 0], 35);
+  const guardState = () => page.evaluate(() => (window.__solargon.state() as unknown as {combat: {
+    health: number; blocks: number; blocking: boolean;
+  }}).combat);
+  expect((await guardState()).health).toBe(3);
+  expect((await guardState()).blocks).toBeGreaterThan(0);
+  await expect(page.locator("#controls")).toContainText("L2");
+  await page.evaluate(() => {window.__padFixture.connected = false;});
+  await sample(page, [6]);
+  await expect(page.getByRole("button", {name:"RESUME",exact:true})).toBeVisible();
+  expect((await guardState()).blocking).toBe(false);
+  await page.getByRole("button", {name:"RESUME",exact:true}).click();
+  // Preserve held L2 atomically on reconnect; an intervening neutral fixture
+  // would correctly rearm input if requestAnimationFrame polls between calls.
+  await page.evaluate(() => {
+    window.__padFixture.pressed = [6];
+    window.__padFixture.connected = true;
+  });
+  await sample(page, [6], [0, 0], 2);
+  expect((await guardState()).blocking).toBe(false);
+  await sample(page);
+  await sample(page, [6]);
+  expect((await guardState()).blocking).toBe(true);
+});
+
+test("L2 held on reconnect stays suppressed after switching to keyboard", async ({ page }) => {
+  await setup(page);
+  await page.getByRole("button", { name: "START", exact: true }).click();
+  await sample(page, [], [0, 0], 20);
+  await sample(page, [6], [0, 0], 1);
+  await page.keyboard.press("KeyD");
+  await page.evaluate(() => { window.__padFixture.connected = false; });
+  await sample(page, [6], [0, 0], 2);
+  expect((await page.evaluate(() => window.__solargon.state())).screen).toBe("playing");
+  await page.evaluate(() => {
+    window.__padFixture.pressed = [6];
+    window.__padFixture.connected = true;
+  });
+  await sample(page, [6], [0, 0], 2);
+  const blocking = () => page.evaluate(() =>
+    (window.__solargon.state() as unknown as { combat: { blocking: boolean } }).combat.blocking);
+  expect(await blocking()).toBe(false);
+  await sample(page);
+  await sample(page, [6]);
+  expect(await blocking()).toBe(true);
+});
+
 test("R2 sustains the solar ray and releases safely on disconnect", async ({
   page,
 }) => {

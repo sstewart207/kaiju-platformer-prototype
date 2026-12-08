@@ -1,3 +1,5 @@
+import type { CharacterId } from "./graviton";
+
 export type Screen = "title" | "playing" | "paused" | "finished";
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
@@ -8,6 +10,8 @@ export class UI {
   onResume = () => {};
   onRestart = () => {};
   onPause = () => {};
+  onCharacterChange = (_id: CharacterId) => {};
+  character: CharacterId = "solargon";
   private source: "keyboard" | "gamepad" = "keyboard";
   private connected = false;
   private unsupported = false;
@@ -29,13 +33,37 @@ export class UI {
     element("secondary-button").onfocus = () => {
       this.selection = 1;
     };
+    for (const id of ["solargon", "graviton"] as const) {
+      element(`choose-${id}`).onclick = () => {
+        if (this.screen === "title" && this.readyToStart) this.setCharacter(id);
+      };
+    }
+    this.setCharacter(new URLSearchParams(location.search).get("character") === "graviton" ? "graviton" : "solargon");
     this.setInput("keyboard", false, false);
+  }
+  private setCharacter(id: CharacterId) {
+    this.character = id;
+    for (const choice of ["solargon", "graviton"])
+      element(`choose-${choice}`).setAttribute("aria-pressed", String(choice === id));
+    element("player-name").textContent = id.toUpperCase();
+    element("game").dataset.character = id;
+    if (this.screen === "title") element("menu-subtitle").textContent = id === "graviton" ? "GRAVITON" : "RUINS";
+    for (const key of ["solar-status", "solar-track"]) element(key).hidden = id !== "solargon";
+    document.querySelector<HTMLElement>(".sun-mark")!.textContent = id === "solargon" ? "✦" : "◉";
+    this.setInput(this.source, this.connected, this.unsupported);
+    this.onCharacterChange(id);
   }
   ready() {
     this.readyToStart = true;
     const button = element<HTMLButtonElement>("primary-button");
     button.disabled = false;
     button.textContent = "START";
+    for (const id of ["solargon", "graviton"]) element<HTMLButtonElement>(`choose-${id}`).disabled = false;
+  }
+  updateGuard(blocking: boolean, broken: boolean) {
+    const status = element("guard-status");
+    status.hidden = !blocking && !broken;
+    status.textContent = broken ? "GUARD BROKEN" : "BLOCKING";
   }
   updateHealth(health: number) {
     if (health === this.health) return;
@@ -55,6 +83,10 @@ export class UI {
     ).click();
   }
   moveSelection(direction: number) {
+    if (this.screen === "title" && this.readyToStart) {
+      this.setCharacter(direction > 0 ? "graviton" : "solargon");
+      return;
+    }
     if (this.screen !== "paused" || !this.readyToStart) return;
     this.selection = direction > 0 ? 1 : 0;
     element(this.selection ? "secondary-button" : "primary-button").focus();
@@ -69,8 +101,12 @@ export class UI {
     this.unsupported = unsupported;
     const controller = source === "gamepad" && connected;
     element("controls").innerHTML = controller
-      ? "<span><kbd>LEFT STICK / D-PAD</kbd> MOVE</span><span><kbd>✕</kbd> JUMP</span><span><kbd>□ / R1</kbd> DASH</span><span><kbd>○</kbd> ATTACK</span><span><kbd>L1</kbd> FIREBALL</span><span><kbd>R2</kbd> SOLAR</span>"
-      : "<span><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd> MOVE</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>SHIFT</kbd> DASH</span><span><kbd>J</kbd> ATTACK</span><span><kbd>L</kbd> FIREBALL</span><span><kbd>K</kbd> SOLAR</span>";
+      ? "<span><kbd>LEFT STICK / D-PAD</kbd> MOVE</span><span><kbd>✕</kbd> JUMP</span><span><kbd>□ / R1</kbd> DASH</span><span><kbd>○</kbd> ATTACK</span><span><kbd>L1</kbd> FIREBALL</span><span><kbd>R2</kbd> SOLAR</span><span><kbd>L2</kbd> BLOCK</span>"
+      : "<span><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd> MOVE</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>SHIFT</kbd> DASH</span><span><kbd>J</kbd> ATTACK</span><span><kbd>L</kbd> FIREBALL</span><span><kbd>K</kbd> SOLAR</span><span><kbd>F</kbd> BLOCK</span>";
+    if (this.character === "graviton") {
+      for (const span of element("controls").querySelectorAll("span"))
+        if (/FIREBALL|SOLAR/.test(span.textContent ?? "")) span.remove();
+    }
     this.updateFooter();
   }
   private updateFooter() {
@@ -81,7 +117,8 @@ export class UI {
         ? "Controller disconnected. Reconnect or use the keyboard."
         : controller
           ? "✕ Select · ○ Back · Options Pause · △ Restart"
-          : "WASD / arrows Move · Space Jump · Shift Dash · J Attack · L Fireball · K Solar · Esc Pause";
+          : `WASD / arrows Move · Space Jump · Shift Dash · J Attack${this.character === "solargon" ? " · L Fireball · K Solar" : ""} · Esc Pause`;
+    if (this.screen === "title") element("menu-footer").textContent += " · ↑/↓ Character";
   }
   show(screen: Screen, falls = 0, kills = 0, target = 0) {
     this.screen = screen;
@@ -93,18 +130,19 @@ export class UI {
       return;
     }
     element("secondary-button").hidden = screen !== "paused";
+    element("character-select").hidden = screen !== "title";
     element("menu-eyebrow").textContent = "";
     if (screen === "paused") {
       element("menu-title").textContent = "PAUSED";
-      element("menu-subtitle").textContent = "RUINS";
+      element("menu-subtitle").textContent = this.character === "graviton" ? "GRAVITON" : "RUINS";
       element("menu-description").textContent = "";
       element("primary-button").textContent = "RESUME";
       element("secondary-button").textContent = "Restart course";
     } else if (screen === "finished") {
       element("menu-title").textContent = "COMPLETE";
-      element("menu-subtitle").textContent = "RUINS";
+      element("menu-subtitle").textContent = this.character === "graviton" ? "GRAVITON" : "RUINS";
       element("menu-description").textContent =
-        `${target ? `Kills ${Math.min(kills, target)}/${target} · ` : ""}Falls ${falls}`;
+        `${target ? `${this.character === "graviton" ? "Relays" : "Kills"} ${Math.min(kills, target)}/${target} · ` : ""}Falls ${falls}`;
       element("primary-button").textContent = "PLAY AGAIN";
       element("announcer").textContent = "Course complete.";
     }
@@ -127,9 +165,9 @@ export class UI {
     element("solar-meter").style.width =
       `${(1 - Math.min(1, cooldown / duration)) * 100}%`;
   }
-  updateObjective(kills: number, target: number) {
+  updateObjective(kills: number, target: number, label = "KILLS") {
     element("kill-status").textContent =
-      `KILLS ${Math.min(kills, target)}/${target}`;
+      `${label} ${Math.min(kills, target)}/${target}`;
   }
   updateStamina(value: number) {
     element("stamina-meter").style.width = `${value}%`;

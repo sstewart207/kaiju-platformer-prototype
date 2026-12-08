@@ -6,6 +6,8 @@ for (const [sheet, file, count] of [
   ["human", "human-zombie-atlas-v1", 32],
   ["combat", "solargon-combat-v1", 24],
   ["fall", "solargon-fall-v1", 4],
+  ["graviton-movement", "graviton-movement-v2", 36],
+  ["graviton-combat", "graviton-combat-v1", 24],
 ] as const) {
   const atlas = JSON.parse(
     readFileSync(`art/${file}.audit.json`, "utf8").replace(/^\uFEFF/, ""),
