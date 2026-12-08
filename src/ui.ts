@@ -1,4 +1,5 @@
 import type { CharacterId } from "./graviton";
+import { CHARACTER_LEVELS, selectedCharacter } from "./character-levels";
 
 export type Screen = "title" | "playing" | "paused" | "finished";
 function element<T extends HTMLElement = HTMLElement>(id: string) {
@@ -10,7 +11,7 @@ export class UI {
   onResume = () => {};
   onRestart = () => {};
   onPause = () => {};
-  onCharacterChange = (_id: CharacterId) => {};
+  onCharacterSelect = () => {};
   character: CharacterId = "solargon";
   private source: "keyboard" | "gamepad" = "keyboard";
   private connected = false;
@@ -27,18 +28,22 @@ export class UI {
           : this.onStart();
     element("secondary-button").onclick = () => this.onRestart();
     element("pause-button").onclick = () => this.onPause();
+    element("characters-button").onclick = () => this.onCharacterSelect();
     element("primary-button").onfocus = () => {
       this.selection = 0;
     };
     element("secondary-button").onfocus = () => {
       this.selection = 1;
     };
+    element("characters-button").onfocus = () => {
+      this.selection = this.screen === "paused" ? 2 : 1;
+    };
     for (const id of ["solargon", "graviton"] as const) {
       element(`choose-${id}`).onclick = () => {
         if (this.screen === "title" && this.readyToStart) this.setCharacter(id);
       };
     }
-    this.setCharacter(new URLSearchParams(location.search).get("character") === "graviton" ? "graviton" : "solargon");
+    this.setCharacter(selectedCharacter(new URLSearchParams(location.search)));
     this.setInput("keyboard", false, false);
   }
   private setCharacter(id: CharacterId) {
@@ -51,7 +56,6 @@ export class UI {
     for (const key of ["solar-status", "solar-track"]) element(key).hidden = id !== "solargon";
     document.querySelector<HTMLElement>(".sun-mark")!.textContent = id === "solargon" ? "✦" : "◉";
     this.setInput(this.source, this.connected, this.unsupported);
-    this.onCharacterChange(id);
   }
   ready() {
     this.readyToStart = true;
@@ -59,6 +63,7 @@ export class UI {
     button.disabled = false;
     button.textContent = "START";
     for (const id of ["solargon", "graviton"]) element<HTMLButtonElement>(`choose-${id}`).disabled = false;
+    element(`choose-${this.character}`).focus();
   }
   updateGuard(blocking: boolean, broken: boolean) {
     const status = element("guard-status");
@@ -76,20 +81,24 @@ export class UI {
   }
   confirm() {
     if (this.screen === "playing" || !this.readyToStart) return;
-    element<HTMLButtonElement>(
-      this.screen === "paused" && this.selection === 1
-        ? "secondary-button"
-        : "primary-button",
-    ).click();
+    const buttons = this.menuButtons();
+    element<HTMLButtonElement>(buttons[this.selection] ?? "primary-button").click();
   }
-  moveSelection(direction: number) {
+  private menuButtons() {
+    return this.screen === "paused" ? ["primary-button", "secondary-button", "characters-button"]
+      : this.screen === "finished" ? ["primary-button", "characters-button"] : ["primary-button"];
+  }
+  moveSelection(direction: number, horizontal = false) {
     if (this.screen === "title" && this.readyToStart) {
       this.setCharacter(direction > 0 ? "graviton" : "solargon");
+      element(`choose-${this.character}`).focus();
       return;
     }
+    if (horizontal) return;
     if (this.screen !== "paused" || !this.readyToStart) return;
-    this.selection = direction > 0 ? 1 : 0;
-    element(this.selection ? "secondary-button" : "primary-button").focus();
+    const buttons = this.menuButtons();
+    this.selection = Math.max(0, Math.min(buttons.length - 1, this.selection + direction));
+    element(buttons[this.selection]).focus();
   }
   setInput(
     source: "keyboard" | "gamepad",
@@ -118,10 +127,13 @@ export class UI {
         : controller
           ? "✕ Select · ○ Back · Options Pause · △ Restart"
           : `WASD / arrows Move · Space Jump · Shift Dash · J Attack${this.character === "solargon" ? " · L Fireball · K Solar" : ""} · Esc Pause`;
-    if (this.screen === "title") element("menu-footer").textContent += " · ↑/↓ Character";
+    if (this.screen === "title" && !this.unsupported && (this.source !== "gamepad" || this.connected)) element("menu-footer").textContent = controller
+      ? "STICK / D-PAD SELECT · ✕ START" : "← → / ↑ ↓ SELECT · ENTER START";
   }
   show(screen: Screen, falls = 0, kills = 0, target = 0) {
     this.screen = screen;
+    document.title = `${screen === "title" ? "Select Character" : CHARACTER_LEVELS[this.character].label} · Untitled Kaiju Project`;
+    element("overlay").dataset.screen = screen;
     const playing = screen === "playing";
     element("overlay").hidden = playing;
     for (const id of ["hud", "controls"]) element(id).hidden = !playing;
@@ -130,17 +142,19 @@ export class UI {
       return;
     }
     element("secondary-button").hidden = screen !== "paused";
+    element("characters-button").hidden = screen !== "paused" && screen !== "finished";
     element("character-select").hidden = screen !== "title";
+    element("menu-subtitle").hidden = screen === "title";
     element("menu-eyebrow").textContent = "";
     if (screen === "paused") {
       element("menu-title").textContent = "PAUSED";
-      element("menu-subtitle").textContent = this.character === "graviton" ? "GRAVITON" : "RUINS";
+      element("menu-subtitle").textContent = CHARACTER_LEVELS[this.character].label;
       element("menu-description").textContent = "";
       element("primary-button").textContent = "RESUME";
       element("secondary-button").textContent = "Restart course";
     } else if (screen === "finished") {
       element("menu-title").textContent = "COMPLETE";
-      element("menu-subtitle").textContent = this.character === "graviton" ? "GRAVITON" : "RUINS";
+      element("menu-subtitle").textContent = CHARACTER_LEVELS[this.character].label;
       element("menu-description").textContent =
         `${target ? `${this.character === "graviton" ? "Relays" : "Kills"} ${Math.min(kills, target)}/${target} · ` : ""}Falls ${falls}`;
       element("primary-button").textContent = "PLAY AGAIN";

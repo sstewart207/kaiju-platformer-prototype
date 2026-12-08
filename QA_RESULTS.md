@@ -1,5 +1,11 @@
 # QA results — October 28, 2026
 
+## December 7 — character selection and exclusive levels
+
+82 unit tests, 22 focused Edge browser checks and the production build pass. New checks cover actual sprite pixels in both portrait canvases, mouse/arrow/Enter launch, both directions of mismatched character/level URLs, restart ownership, return to selection and switching to the new owner's course, plus compact layouts at 539 × 398 and 375 × 812. Existing synthetic DualSense checks now select Graviton horizontally, then verify movement, glints and L2 guard in his own course. Ruins control/combat regressions and Graviton's complete relay route still pass. Additional character-select checks cover the browser title identifying the owned level.
+
+The selection screen is separate from the hidden gameplay scene. The active character, sprite/effects and course are fixed for the duration of a run. Graviton is never swapped into Ruins for a menu preview. Original sprite files are unchanged; the portrait renderer uses audited crops, measured alpha bounds and nearest-neighbor display. Inspected [1080p selection](art/playtest/character-select/character-select.png), [compact landscape](art/playtest/character-select/select-539.png) and [narrow portrait](art/playtest/character-select/select-375.png) captures. Physical controller and human menu review remain separate.
+
 ## December 7 — Graviton's separate cosmic course
 
 79 unit tests, 29 focused Edge browser checks and the production build pass. The browser group covers Graviton's full three-relay walking route, contact damage/protection from orbiting hazards, pause, checkpoint recovery, restart, one-action title selection/course loading, his existing movement/combat/glints and two-foot gait; it also reruns Solargon's full walking/shortcut routes, moving shuttle recovery, input/DualSense simulations and Solar Ray presentation. Five Graviton route/hazard/progress/selection/performance checks were repeated after the final crystal winding and ramp UV fixes. A final visual-only slab offset removes coplanar hidden faces against the ground.

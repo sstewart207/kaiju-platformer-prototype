@@ -34,6 +34,8 @@ import { loadPixelFx } from "./pixel-fx";
 import { GRAVITON, GRAVITON_COMBAT, characterControls } from "./graviton";
 import { WalkSparkles } from "./walk-sparkles";
 import { GravitonWorld } from "./graviton-world";
+import { CHARACTER_LEVELS, characterGameUrl } from "./character-levels";
+import { drawCharacterPortrait } from "./character-portraits";
 import {
   GRAVITON_SPAWN, GRAVITON_FINISH, GRAVITON_PLATFORMS, GRAVITON_RAMPS, GRAVITON_WALLS,
   GRAVITON_GROUND, GRAVITON_ENCOUNTERS, GRAVITON_CHECKPOINTS, GRAVITON_RELAYS,
@@ -44,7 +46,14 @@ const ui = new UI();
 async function boot() {
   // Each course owns its physics/scene lifecycle. Selecting another character
   // on the title screen starts its course through the same clean boot path.
-  const gravitonCourse = ui.character === "graviton";
+  const activeCharacter = ui.character;
+  const ownedLevel = CHARACTER_LEVELS[activeCharacter];
+  const gravitonCourse = ownedLevel.id === "graviton";
+  if (new URLSearchParams(location.search).has("level")) {
+    const url = new URL(location.href);
+    url.searchParams.set("level", ownedLevel.id);
+    history.replaceState(null, "", url);
+  }
   const SPAWN = gravitonCourse ? GRAVITON_SPAWN : RUINS_SPAWN;
   const FINISH = gravitonCourse ? GRAVITON_FINISH : RUINS_FINISH;
   const PLATFORMS = gravitonCourse ? GRAVITON_PLATFORMS : RUINS_PLATFORMS;
@@ -75,6 +84,10 @@ async function boot() {
     ["graviton-basalt-floor-v1.png", "graviton-basalt-cliff-v1.png", "graviton-cosmic-sky-v1.png"]
       .map(name => new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/environments/${name}`)),
   ) : null;
+  drawCharacterPortrait(document.getElementById("portrait-solargon") as HTMLCanvasElement,
+    texture.image, SOLARGON, "right");
+  drawCharacterPortrait(document.getElementById("portrait-graviton") as HTMLCanvasElement,
+    gravitonTexture.image, GRAVITON, "left");
   const canvas = document.getElementById("world") as HTMLCanvasElement;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -102,7 +115,7 @@ async function boot() {
     solargon: new CharacterSprite(SOLARGON, texture, { falling: fallTexture }),
     graviton: new CharacterSprite(GRAVITON, gravitonTexture),
   };
-  let character = characters[ui.character];
+  const character = characters[activeCharacter];
   const objective = new KillObjective(
     gravitonCourse ? ENCOUNTERS.length : RUINS_LEVEL.killTarget,
     ENCOUNTERS.length,
@@ -121,7 +134,7 @@ async function boot() {
     solargon: new BlockView(world.scene),
     graviton: new BlockView(world.scene, GRAVITON.palette),
   };
-  let blockView = blockViews[ui.character];
+  const blockView = blockViews[activeCharacter];
   vitals.blockHit = (incoming) => guard.tryBlock(incoming, player.direction);
   const impactAudio = new ImpactAudio();
   const combatViews = {
@@ -129,14 +142,14 @@ async function boot() {
     graviton: new PlayerCombatView(world.scene, gravitonCombatTexture, gravitonCombatTexture,
       GRAVITON_COMBAT, GRAVITON.palette),
   };
-  let combatView = combatViews[ui.character];
+  const combatView = combatViews[activeCharacter];
   let defeatTime = 0;
   let displayPose: CombatPose | null = null;
   if (!combatEnabled)
     enemies.forEach((enemy) => enemy.collider.setEnabled(false));
   document.getElementById("health")!.hidden = !combatEnabled;
   const characterDashes = { solargon: new DashLines(SOLARGON.palette), graviton: new DashLines(GRAVITON.palette) };
-  let dashLines = characterDashes[ui.character];
+  const dashLines = characterDashes[activeCharacter];
   for (const id of ["solargon", "graviton"] as const) {
     characters[id].sprite.visible = characters[id].occludedSprite.visible = false;
     combatViews[id].character.sprite.visible = combatViews[id].character.occludedSprite.visible = false;
@@ -144,16 +157,6 @@ async function boot() {
   }
   const walkSparkles = new WalkSparkles(GRAVITON.palette);
   world.scene.add(walkSparkles.mesh);
-  ui.onCharacterChange = id => {
-    character.sprite.visible = character.occludedSprite.visible = false;
-    combatView.character.sprite.visible = combatView.character.occludedSprite.visible = false;
-    dashLines.mesh.visible = false;
-    character = characters[id];
-    combatView = combatViews[id];
-    dashLines = characterDashes[id];
-    blockView = blockViews[id];
-    walkSparkles.reset();
-  };
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.52, 20),
     new THREE.MeshBasicMaterial({
@@ -190,13 +193,12 @@ async function boot() {
     });
   }
   function restart() {
-    if ((ui.character === "graviton") !== gravitonCourse) {
-      const url = new URL(location.href);
-      url.searchParams.set("character", ui.character);
-      url.searchParams.set("play", "1");
+    if (ui.character !== activeCharacter) {
+      const url = characterGameUrl(location.href, ui.character, true);
       location.assign(url.href);
       return;
     }
+    history.replaceState(null, "", characterGameUrl(location.href, activeCharacter, true));
     objective.reset();
     relays.reset();
     time = 0;
@@ -263,6 +265,10 @@ async function boot() {
     ui.show("playing");
   };
   ui.onPause = pause;
+  ui.onCharacterSelect = () => {
+    input.clear();
+    location.assign(characterGameUrl(location.href, activeCharacter, false).href);
+  };
   input.onPause = pause;
   input.onRestart = () => {
     if (ui.screen !== "title") restart();
@@ -274,6 +280,7 @@ async function boot() {
     if (ui.screen === "paused") ui.onResume();
   };
   input.onMenuMove = (direction) => ui.moveSelection(direction);
+  input.onMenuHorizontal = (direction) => ui.moveSelection(direction, true);
   input.onSource = (source, connected, unsupported) =>
     ui.setInput(source, connected, unsupported);
   input.onDisconnect = () => {
@@ -297,14 +304,14 @@ async function boot() {
     physics.updatePlatforms(gravitonCourse
       ? (relays.activatedAt[0] < 0 ? 0 : time - relays.activatedAt[0]) : time);
     if (combatEnabled) enemies.forEach((enemy) => enemy.beginStep());
-    const controls = characterControls(ui.character, input.read());
+    const controls = characterControls(activeCharacter, input.read());
     guard.update(controls, player, attacks.kind !== null);
     player.update(controls);
     physics.step();
     attacks.update(controls, player, combatEnabled ? enemies : []);
     if (attacks.kind || !player.grounded || player.dashing) guard.cancel();
     walkSparkles.step(
-      ui.character === "graviton" && player.animation === "running" && player.grounded &&
+      activeCharacter === "graviton" && player.animation === "running" && player.grounded &&
       !attacks.kind && !guard.blocking && vitals.health > 0 &&
       Math.hypot(player.velocity.x, player.velocity.z) > 0.2,
       player.position, player.velocity,
@@ -547,6 +554,7 @@ async function boot() {
         )?.src,
         direction: player.direction,
         character: ui.character,
+        activeCharacter,
         level: gravitonCourse ? "graviton" : "ruins",
         relays: { count: relays.count, activatedAt: [...relays.activatedAt] },
         animationFrame: character.frameIndex,

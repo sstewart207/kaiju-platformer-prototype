@@ -135,6 +135,8 @@ Shane selected Graviton as the second kaiju on November 23, 2026. His signature 
 
 ### Graviton's level environment
 
+The dedicated character-select screen uses the current movement atlas sprites, with audited frame crops and runtime transparency bounds to fit both portraits consistently. Keep nearest-neighbor display, gold/cream selection accents for Solargon and violet/cyan for Graviton. The screen is independent of either playable environment: never preview Graviton standing in Solargon's Ruins. Cards show only character names, their owned level and functional controls. No new portrait artwork or bitmap edits were needed for this screen.
+
 Shane supplied [this scene reference](art/references/graviton-level-reference.png) on December 7 and explicitly rejected Ruins' bland Flash-game feel. Use its fractured graphite/amethyst rock, luminous cyan arcs, magenta crystal accents and huge turbulent singularity as the environment direction. The poster title and decorative wording do not belong in the game. It does not replace Graviton's original identity reference.
 
 The first local course uses generated basalt floor/cliff materials and a new background-only sky plate, faceted procedural crystals and cliff aprons, floating distant monuments, animated relay rings, a vertical energy lift, orbiting spiked hazards and a portal. Keep solid ground and broad connected routes: the reference's isolated jumping islands are not the approved movement layout. Floating fragments belong in distant scenery. The lower camera pitch applies only to this course and preserves the existing route/input yaw alignment and 1920 × 1080 render.

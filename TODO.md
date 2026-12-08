@@ -1,5 +1,7 @@
 # Project TODOs
 
+- [x] **Dedicated character selection and exclusive levels.** December 7: portrait cards using the existing sprites, selected/focus feedback, level labels, mouse/arrow/Enter and synthetic DualSense navigation, and Characters buttons in pause/results. Solargon owns Ruins; Graviton owns his cosmic course. A shared ownership mapping controls boot/launch/restart and normalizes conflicting level URLs. Selection no longer swaps Graviton into Ruins' scene. Layout checked at 1920 × 1080, 539 × 398 and 375 × 812.
+
 - [x] **Graviton first level pass.** December 7: separate cosmic course selected with Graviton; three touch relays unlock a portal, first relay enables a vertical gravity-lift shortcut, broad lower/upper ramp routes, two orbiting contact hazards, six optional existing zombie encounters and two checkpoints. Generated basalt floor/cliff and singularity sky drafts follow Shane's environment reference. Recovery preserves relays; restart resets them. Solargon's Ruins remains the default course.
 - [ ] **Playtest Graviton's level.** Review whether the relay route, lift timing, hazard lane and optional jump/dash routes are satisfying, immediately readable and worth replaying. Automated traversal verifies geometry, not fun. Replace remaining broad slab geometry with finished fractured rock art as needed; tune sky brightness/character contrast. Physical DualSense and Graviton's black-hole ability remain pending.
 

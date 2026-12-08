@@ -27,6 +27,7 @@ export class Controller {
   private index: number | null = null;
   private previous: boolean[] = [];
   private previousNav = 0;
+  private previousNavX = 0;
   private previousX = 0;
   private previousZ = 0;
   private blocked = false;
@@ -65,6 +66,7 @@ export class Controller {
       pause: false,
       restart: false,
       nav: 0,
+      navX: 0,
       active: false,
       connected: false,
       disconnected,
@@ -74,6 +76,7 @@ export class Controller {
       this.index = null;
       this.previous = [];
       this.previousNav = 0;
+      this.previousNavX = 0;
       this.previousX = 0;
       this.previousZ = 0;
       return empty;
@@ -81,6 +84,7 @@ export class Controller {
     if (pad.index !== this.index) {
       this.previous = [];
       this.previousNav = 0;
+      this.previousNavX = 0;
       this.index = pad.index;
     }
     const buttons = pad.buttons.map(
@@ -95,6 +99,7 @@ export class Controller {
     x /= length;
     z /= length;
     const nav = z > 0.55 ? 1 : z < -0.55 ? -1 : 0;
+    const navX = x > 0.55 ? 1 : x < -0.55 ? -1 : 0;
     const edge = (button: number) =>
       !!buttons[button] && !this.previous[button];
     const neutral = !buttons.some(Boolean) && x === 0 && z === 0;
@@ -116,6 +121,7 @@ export class Controller {
       pause: edge(9),
       restart: edge(3),
       nav: nav !== this.previousNav ? nav : 0,
+      navX: navX !== this.previousNavX ? navX : 0,
       active:
         buttons.some((pressed, i) => pressed && !this.previous[i]) ||
         Math.abs(x - this.previousX) > 0.08 ||
@@ -126,6 +132,7 @@ export class Controller {
     };
     this.previous = buttons;
     this.previousNav = nav;
+    this.previousNavX = navX;
     this.previousX = x;
     this.previousZ = z;
     return suppress ? { ...empty, connected: true } : result;

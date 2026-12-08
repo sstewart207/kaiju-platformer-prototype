@@ -137,6 +137,19 @@ test("menu navigation uses directional edges rather than every poll", () => {
   assert.equal(controller.sample([pad([0, -1])]).nav, -1);
 });
 
+test("horizontal character selection is edge-triggered without changing vertical menu navigation", () => {
+  const controller = new Controller();
+  assert.equal(controller.sample([pad([1, 0])]).navX, 1);
+  assert.equal(controller.sample([pad([1, 0])]).navX, 0);
+  controller.sample([pad([0, 0])]);
+  const left = controller.sample([pad([-1, 0])]);
+  assert.equal(left.navX, -1);assert.equal(left.nav, 0);
+  controller.clear();
+  assert.equal(controller.sample([pad([1, 0])]).navX, 0);
+  controller.sample([pad([0, 0])]);
+  assert.equal(controller.sample([pad([1, 0])]).navX, 1);
+});
+
 test("Square and R1 each trigger a dash once per press", () => {
   const controller = new Controller();
   controller.sample([pad()]);
