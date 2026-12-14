@@ -6,6 +6,11 @@ export const GRAVITON_SPAWN: Vec3 = { x: -3, y: 0.82, z: 3 };
 export const GRAVITON_FINISH = { x: 113, y: 1.6, z: 2 };
 export const GRAVITON_GROUND = { x: 56, z: 1, top: -0.1, width: 156, depth: 34 };
 export const GRAVITON_PLATFORMS: PlatformSpec[] = [
+  { id: "moon-1", x: 2, z: -2, top: 1.1, width: 3.5, depth: 3.5, thickness: .62, section: 0 },
+  { id: "moon-2", x: 7, z: -4, top: 2.25, width: 3.5, depth: 3.5, thickness: .62, section: 0 },
+  { id: "moon-3", x: 12, z: -5, top: 3.4, width: 3.5, depth: 3.5, thickness: .62, section: 0 },
+  { id: "lift-approach", x: 30, z: -4, top: 0.25, width: 10, depth: 5, section: 1 },
+  { id: "lift-catch", x: 33, z: 1, top: -0.1, width: 16, depth: 6, section: 1 },
   { id: "void-entry", x: 0, z: 2, top: 0, width: 18, depth: 12, section: 0 },
   { id: "crystal-approach", x: 17, z: 0, top: 0.25, width: 18, depth: 14, section: 0 },
   { id: "lower-crossing", x: 40, z: 7, top: 0.25, width: 30, depth: 7, section: 1 },

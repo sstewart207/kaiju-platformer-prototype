@@ -82,6 +82,7 @@ export class Player {
     return { x: p.x, y: p.y, z: p.z };
   }
   reset(position: Vec3 = SPAWN) {
+    this.spring = false;
     this.body.setTranslation(position, true);
     this.body.setNextKinematicTranslation(position);
     this.previous = { ...position };
@@ -104,6 +105,14 @@ export class Player {
     this.attackMotion = { x: 0, z: 0, speed: 0, moveScale: 1 };
     this.guardMoveScale = 1;
   }
+  private spring = false;
+  bounce(speed = MOVEMENT.jumpSpeed) {
+    this.spring = speed > MOVEMENT.jumpSpeed;
+    this.velocity.y = speed;
+    this.grounded = false;
+    this.coyote = this.buffer = 0;
+    this.support = null;
+  }
   update(input: MovementInput) {
     const dt = FIXED_DT;
     this.previous = this.position;
@@ -122,8 +131,9 @@ export class Player {
     this.dashQueued = input.dashPressed
       ? MOVEMENT.dashBuffer
       : Math.max(0, this.dashQueued - dt);
-    if (hasInput && Math.hypot(movement.x, movement.z) > 0) {
-      const length = Math.hypot(movement.x, movement.z);
+    // A turn during a locked dash only counts if the buffer lasts to the next burst.
+    const length = Math.hypot(movement.x, movement.z);
+    if (length > 0 && (!this.dashing || this.dashQueued > this.dashCooldown)) {
       this.facing = { x: movement.x / length, z: movement.z / length };
     }
     if (this.dashQueued > 0 && this.dashCooldown <= 1e-8) {
@@ -143,8 +153,11 @@ export class Player {
       dz = movement.z * MOVEMENT.speed - this.velocity.z;
     const change = Math.hypot(dx, dz),
       factor = change > 0 ? Math.min(1, (rate * dt) / change) : 0;
-    this.velocity.x += dx * factor;
-    this.velocity.z += dz * factor;
+    // Fast reversals and stronger air steering make small landing targets forgiving.
+    const reversing = movement.x*this.velocity.x + movement.z*this.velocity.z < 0;
+    const steering = Math.min(1, factor * (reversing ? 1.8 : this.grounded ? 1 : 1.25));
+    this.velocity.x += dx * steering;
+    this.velocity.z += dz * steering;
     if (this.dashing) {
       this.velocity.x = this.dashDirection.x * MOVEMENT.dashSpeed;
       this.velocity.z = this.dashDirection.z * MOVEMENT.dashSpeed;
@@ -167,7 +180,7 @@ export class Player {
       this.jumps++;
     }
     const gravity =
-      this.velocity.y > 0 && !input.jumpHeld
+      this.velocity.y > 0 && !this.spring && !input.jumpHeld
         ? MOVEMENT.releaseGravity
         : MOVEMENT.gravity;
     this.velocity.y = Math.max(
@@ -244,6 +257,7 @@ export class Player {
     this.grounded =
       (this.controller.computedGrounded() || !!contact) && this.velocity.y <= 0;
     if (this.grounded) {
+      this.spring = false;
       this.velocity.y = 0;
       if (!wasGrounded) {
         this.landingTime = 0.1;

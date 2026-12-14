@@ -42,6 +42,10 @@ import {
   GRAVITON_WALK_ROUTE, GRAVITY_ORBS, gravityOrbPosition, RelayObjective,
 } from "./graviton-level";
 
+import { Beetle, patrols, stomp } from "./beetles";
+import { LaunchPads } from "./launch-pads";
+import { Trails } from "./trails";
+
 const ui = new UI();
 async function boot() {
   // Each course owns its physics/scene lifecycle. Selecting another character
@@ -80,10 +84,10 @@ async function boot() {
       new THREE.TextureLoader().loadAsync(GRAVITON_COMBAT.atlas),
     ],
   );
-  const environment = gravitonCourse ? await Promise.all(
-    ["graviton-basalt-floor-v1.png", "graviton-basalt-cliff-v1.png", "graviton-cosmic-sky-v1.png"]
+  const environment = await Promise.all(
+    (gravitonCourse ? ["graviton-basalt-floor-v1.png", "graviton-basalt-cliff-v1.png", "graviton-cosmic-sky-v1.png"] : ["ruins-slate.png", "ruins-eclipse.png"])
       .map(name => new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/environments/${name}`)),
-  ) : null;
+  );
   drawCharacterPortrait(document.getElementById("portrait-solargon") as HTMLCanvasElement,
     texture.image, SOLARGON, "right");
   drawCharacterPortrait(document.getElementById("portrait-graviton") as HTMLCanvasElement,
@@ -107,8 +111,10 @@ async function boot() {
     } : undefined),
     player = new Player(physics),
     input = new Input(),
-    camera = new FollowCamera(RENDER_HEIGHT, gravitonCourse ? { x: 0, y: 6, z: 26 } : undefined),
-    world = gravitonCourse ? new GravitonWorld({floor:environment![0],cliff:environment![1],sky:environment![2]}) : new RuinsWorld();
+    camera = new FollowCamera(RENDER_HEIGHT, { x: 0, y: 17, z: 24 }),
+    world = gravitonCourse ? new GravitonWorld({floor:environment[0],cliff:environment[1],sky:environment[2]}) : new RuinsWorld(environment[0]);
+  const pads = new LaunchPads(world.scene, gravitonCourse);
+  const trails = new Trails(world.scene, PLATFORMS, gravitonCourse);
   player.reset(SPAWN);
   physics.step();
   const characters = {
@@ -124,6 +130,9 @@ async function boot() {
   const enemies = ENCOUNTERS.map(
     (definition) => new Combat(physics, definition, vitals),
   );
+  const beetles = combatEnabled ? patrols(gravitonCourse).map(home =>
+    new Beetle(world.scene, physics, home, gravitonCourse)) : [];
+  const targets = [...enemies, ...beetles.map(b => b.target)];
   const combat = enemies[0];
   const enemyViews = enemyTexture
     ? enemies.map(() => new EnemyView(world.scene, enemyTexture))
@@ -199,6 +208,9 @@ async function boot() {
       return;
     }
     history.replaceState(null, "", characterGameUrl(location.href, activeCharacter, true));
+    beetles.forEach(b => b.reset());
+    pads.reset();
+    trails.reset();
     objective.reset();
     relays.reset();
     time = 0;
@@ -308,7 +320,7 @@ async function boot() {
     guard.update(controls, player, attacks.kind !== null);
     player.update(controls);
     physics.step();
-    attacks.update(controls, player, combatEnabled ? enemies : []);
+    attacks.update(controls, player, combatEnabled ? targets : []);
     if (attacks.kind || !player.grounded || player.dashing) guard.cancel();
     walkSparkles.step(
       activeCharacter === "graviton" && player.animation === "running" && player.grounded &&
@@ -319,7 +331,16 @@ async function boot() {
     if (combatEnabled) {
       const healthBeforeEnemies = vitals.health;
       vitals.tick();
-      enemies.forEach((enemy) => enemy.update(player));
+      for (const beetle of beetles) {
+        if (beetle.step(player, vitals, time)) {
+          trails.bonus(beetle.target.position, time);
+          impactAudio.relayActivated();
+        }
+      }
+      for (const enemy of enemies) {
+        if (stomp(player, enemy)) impactAudio.relayActivated();
+        enemy.update(player);
+      }
       if (gravitonCourse) GRAVITY_ORBS.forEach((_, index) => {
         const orb = gravityOrbPosition(index, time), p = player.position;
         const dx = p.x - orb.x, dz = p.z - orb.z;
@@ -339,6 +360,11 @@ async function boot() {
       return;
     }
     const position = player.position;
+    if (pads.step(player)) impactAudio.relayActivated();
+    if (trails.collect(position, time, impactAudio)) {
+      attacks.stamina.reset();
+      vitals.health = Math.min(3, vitals.health + 1);
+    }
     if (gravitonCourse && relays.update(position, player.grounded, time)) impactAudio.relayActivated();
     if (position.y < -12) {
       falls++;
@@ -394,7 +420,7 @@ async function boot() {
       attacks.cancel();
       guard.cancel();
       ui.show("finished", falls, gravitonCourse ? relays.count : objective.kills,
-        gravitonCourse ? GRAVITON_RELAYS.length : objective.target);
+        gravitonCourse ? GRAVITON_RELAYS.length : objective.target, trails.score);
     }
   }
   function render(dt: number, alpha: number) {
@@ -405,6 +431,8 @@ async function boot() {
       y: THREE.MathUtils.lerp(player.previous.y, current.y, alpha),
       z: THREE.MathUtils.lerp(player.previous.z, current.z, alpha),
     };
+    for (const b of beetles) b.render(time);
+    trails.render(position, time);
     camera.update(position, player.velocity, dt);
     if (attacks.beamActive) camera.solarKick(attacks.solarFireAge);
     character.update(
@@ -533,6 +561,7 @@ async function boot() {
       if (map) textures.add(map);
     }
   });
+  if (world instanceof RuinsWorld) world.installHorizon(environment[1]);
   textures.forEach((texture) => renderer.initTexture(texture));
   dashLines.mesh.visible = true;
   await renderer.compileAsync(world.scene, camera.camera);
@@ -556,6 +585,8 @@ async function boot() {
         character: ui.character,
         activeCharacter,
         level: gravitonCourse ? "graviton" : "ruins",
+        beetles: beetles.map(b => ({hp:b.target.hp, position:b.target.position})),
+        shards: trails.score, chain: trails.chain,
         relays: { count: relays.count, activatedAt: [...relays.activatedAt] },
         animationFrame: character.frameIndex,
         walkSparkles: walkSparkles.snapshot(),

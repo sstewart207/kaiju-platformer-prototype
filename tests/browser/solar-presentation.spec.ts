@@ -71,7 +71,7 @@ test("solar gathers energy, flashes on release and renders a live white/gold cor
 
   // Sample the beam away from Solargon/HUD. Verify the shader compiled and drew
   // both its white-hot core and saturated gold surround, rather than just flags.
-  const png = (await page.screenshot({ clip: { x: 1140, y: 505, width: 240, height: 60 } })).toString("base64");
+  const png = (await page.screenshot({ clip: { x: 1140, y: 557, width: 240, height: 60 } })).toString("base64");
   const colors = await page.evaluate(async data => {
     const image = new Image(); image.src = `data:image/png;base64,${data}`;
     await image.decode();

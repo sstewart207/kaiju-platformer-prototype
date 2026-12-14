@@ -15,14 +15,13 @@
       <canvas id="world" aria-label="3D platforming course"></canvas>
       <div id="hud" hidden>
         <div class="identity">
-          <span class="sun-mark">✦</span>
+          <span class="sun-mark" aria-hidden="true">✦</span>
           <div>
             <strong id="player-name">SOLARGON</strong
             ><span id="health" aria-label="Health 3 of 3">♥ ♥ ♥</span>
           </div>
         </div>
         <div class="run-stats">
-          <span id="kill-status">KILLS 0/12</span>
           <span id="stamina-status">STAMINA</span>
           <span id="guard-status" hidden></span>
           <div
@@ -41,6 +40,8 @@
           <span id="solar-status">SOLAR READY</span>
           <div id="solar-track" class="dash-track"><i id="solar-meter"></i></div>
         </div>
+        <span id="shards" aria-label="Shards">◆ 0</span>
+        <span id="kill-status">KILLS 0/12</span>
         <button class="pause-button" id="pause-button" aria-label="Pause game">
           Ⅱ
         </button>

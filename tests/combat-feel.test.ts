@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Physics, RAPIER } from "../src/physics";
+import { physicsWithPracticeDeck } from "./fixtures/practice-deck";
+import { RAPIER } from "../src/physics";
 import { Player } from "../src/player";
 import { Combat } from "../src/combat";
 import { PlayerAttacks } from "../src/player-attacks";
@@ -9,7 +10,7 @@ await RAPIER.init();
 
 test("swipe steps through the character controller and cannot tunnel through a wall", () => {
   for (const wall of [false, true]) {
-    const physics = new Physics(),
+    const physics = physicsWithPracticeDeck(),
       player = new Player(physics),
       attacks = new PlayerAttacks(physics);
     player.reset({ x: -70, y: 0.8, z: 40 });
@@ -39,7 +40,7 @@ test("swipe steps through the character controller and cannot tunnel through a w
 
 test("hit reaction pauses the victim, recoils directionally and stops at walls", () => {
   for (const wall of [false, true]) {
-    const physics = new Physics(),
+    const physics = physicsWithPracticeDeck(),
       player = new Player(physics);
     player.reset({ x: -73, y: 0.8, z: 40 });
     const enemy = new Combat(physics, { spawn: { x: -70, y: 0.75, z: 40 } });
@@ -63,7 +64,7 @@ test("hit reaction pauses the victim, recoils directionally and stops at walls",
 
 test("projectile chains, damage and stamina are identical at 30/60/144 Hz rendering", () => {
   const results = [30, 60, 144].map((fps) => {
-    const physics = new Physics(),
+    const physics = physicsWithPracticeDeck(),
       player = new Player(physics),
       attacks = new PlayerAttacks(physics),
       clock = new FixedClock();

@@ -4,7 +4,6 @@ import {
   platformPosition,
   ruinPillars,
   FINISH,
-  GROUND,
   PATH_RAMPS,
   rampMesh,
   RUIN_WALLS,
@@ -32,17 +31,10 @@ export class Physics {
   readonly world = new RAPIER.World({ x: 0, y: -26, z: 0 });
   readonly platforms: PlatformBody[] = [];
   constructor(course?: PhysicsCourse) {
-    const ground = course?.ground ?? GROUND, ramps = course?.ramps ?? PATH_RAMPS,
+    const ramps = course?.ramps ?? PATH_RAMPS,
       walls = course?.walls ?? RUIN_WALLS, platforms = course?.platforms ?? PLATFORMS,
       finish = course?.finish ?? FINISH;
     this.world.timestep = FIXED_DT;
-    this.world.createCollider(
-      RAPIER.ColliderDesc.cuboid(
-        ground.width / 2,
-        2,
-        ground.depth / 2,
-      ).setTranslation(ground.x, ground.top - 2, ground.z),
-    );
     for (const ramp of ramps) {
       const mesh = rampMesh(ramp);
       this.world.createCollider(
@@ -76,7 +68,7 @@ export class Physics {
         );
     }
     for (const spec of platforms) {
-      const height = 2.8;
+      const height = spec.thickness ?? 2.8;
       const descriptor = spec.moving
         ? RAPIER.RigidBodyDesc.kinematicPositionBased()
         : RAPIER.RigidBodyDesc.fixed();

@@ -1,5 +1,7 @@
 import * as THREE from "three";
+
 import {
+  SPAWN,
   FINISH,
   PLATFORMS,
   platformPosition,
@@ -22,79 +24,11 @@ function random(seed: number) {
     return seed / 4294967296;
   };
 }
-function pixelTexture(kind: "brick" | "floor" | "grass") {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  const rng = random(kind === "brick" ? 11 : 42);
-  if (kind === "brick") {
-    ctx.fillStyle = "#6b6857";
-    ctx.fillRect(0, 0, 64, 64);
-    const colors = ["#c2aa7c", "#baa077", "#cbb58b", "#ae9770"];
-    for (let row = 0; row < 4; row++)
-      for (let col = -1; col < 3; col++) {
-        const x = col * 32 + (row % 2) * 16,
-          y = row * 16;
-        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
-        ctx.fillRect(x + 1, y + 1, 30, 14);
-        ctx.fillStyle = "#dfc89a";
-        ctx.fillRect(x + 2, y + 1, 28, 1);
-        ctx.fillStyle = "#8f7e60";
-        ctx.fillRect(x + 2, y + 13, 28, 2);
-        for (let n = 0; n < 6; n++) {
-          ctx.fillStyle = rng() > 0.5 ? "#b49d77" : "#d1b98c";
-          ctx.fillRect(
-            x + 3 + Math.floor(rng() * 25),
-            y + 3 + Math.floor(rng() * 9),
-            2,
-            1,
-          );
-        }
-      }
-  } else if (kind === "floor") {
-    ctx.fillStyle = "#8e9473";
-    ctx.fillRect(0, 0, 64, 64);
-    for (let y = 0; y < 64; y += 32)
-      for (let x = 0; x < 64; x += 32) {
-        ctx.fillStyle = x + y === 32 ? "#d5c699" : "#c5b78b";
-        ctx.fillRect(x + 1, y + 1, 30, 30);
-        ctx.fillStyle = "#eee0b0";
-        ctx.fillRect(x + 2, y + 2, 28, 1);
-        ctx.fillRect(x + 2, y + 2, 1, 27);
-        ctx.strokeStyle = "#afa57e";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 5, y + 5, 22, 22);
-        ctx.fillStyle = "#c0b48c";
-        for (let i = 0; i < 9; i++)
-          ctx.fillRect(
-            x + 7 + Math.floor(rng() * 18),
-            y + 7 + Math.floor(rng() * 18),
-            2,
-            1,
-          );
-      }
-  } else {
-    ctx.fillStyle = "#6fa65b";
-    ctx.fillRect(0, 0, 64, 64);
-    const colors = ["#79a25d", "#769c58", "#6a9553", "#739c56"];
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = colors[Math.floor(rng() * 4)];
-      ctx.fillRect(Math.floor(rng() * 64), Math.floor(rng() * 64), 2, 2);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-const stone = new THREE.MeshLambertMaterial({ color: "#d5c89f" });
-const trim = new THREE.MeshLambertMaterial({ color: "#e6d5a2" });
-const darkStone = new THREE.MeshLambertMaterial({ color: "#9b9f78" });
+const stone = new THREE.MeshLambertMaterial({ color: "#545065" });
+const trim = new THREE.MeshLambertMaterial({ color: "#b88754" });
+const darkStone = new THREE.MeshLambertMaterial({ color: "#332d42" });
 const leaf = new THREE.MeshLambertMaterial({
-  color: "#548759",
+  color: "#196059",
   side: THREE.DoubleSide,
 });
 const gold = new THREE.MeshLambertMaterial({
@@ -103,7 +37,7 @@ const gold = new THREE.MeshLambertMaterial({
   emissiveIntensity: 0.2,
 });
 const blue = new THREE.MeshLambertMaterial({
-  color: "#4da9aa",
+  color: "#36d6bf",
   side: THREE.DoubleSide,
 });
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -143,7 +77,11 @@ function pillar(
   parent.add(shaft);
   for (let i = 0; i < 3; i++)
     box(parent, darkStone, x, y + 0.35 + (height * i) / 3, z, 0.66, 0.1, 0.66);
+  box(parent, trim, x, y + 0.48, z, 0.83, 0.075, 0.83);
   if (!broken) {
+    box(parent, gold, x, y + height + 0.1, z, 0.78, 0.055, 0.78);
+    const seal = box(parent, gold, x, y + height * 0.68, z + 0.34, 0.22, 0.22, 0.05);
+    seal.rotation.z = Math.PI / 4;
     box(parent, trim, x, y + height + 0.25, z, 0.88, 0.2, 0.88);
     box(parent, stone, x, y + height + 0.4, z, 1.04, 0.12, 1.04);
   }
@@ -186,16 +124,36 @@ export class RuinsWorld {
     this.exitPoolMaterial.opacity = unlocked ? 0.45 : 0.15;
   }
   private motes: THREE.Points;
-  private cloudGroups: THREE.Group[] = [];
+
   private sunlight: THREE.DirectionalLight;
-  constructor() {
-    this.scene.background = new THREE.Color("#94ded0");
-    this.scene.fog = new THREE.Fog("#94ded0", 40, 125);
-    const hemi = new THREE.HemisphereLight("#ffffdf", "#648f7b", 1.6);
+  installHorizon(sky: THREE.Texture) {
+    sky.colorSpace = THREE.SRGBColorSpace;
+    const horizon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { panorama: { value: sky } },
+      depthWrite: false, toneMapped: false,
+      vertexShader: `varying vec2 vUv;
+        void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+      fragmentShader: `uniform sampler2D panorama; varying vec2 vUv;
+        void main(){
+          vec2 uv=vec2(vUv.x, abs((vUv.y-.42)/.58));
+          vec3 color=texture2D(panorama,uv).rgb;
+          color=mix(vec3(.018,.012,.046),color,smoothstep(.12,.76,vUv.y));
+          gl_FragColor=vec4(color,1.);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    horizon.frustumCulled = false;
+    horizon.renderOrder = -100;
+    this.scene.add(horizon);
+  }
+  constructor(floor: THREE.Texture) {
+    this.scene.background = new THREE.Color("#59394b");
+    this.scene.fog = new THREE.Fog("#59394b", 36, 55);
+    const hemi = new THREE.HemisphereLight("#ffded3", "#7562a1", 1.6);
     this.scene.add(hemi);
-    const sunlight = new THREE.DirectionalLight("#fff0bc", 1.8);
+    const sunlight = new THREE.DirectionalLight("#ffbd76", 2.2);
     this.sunlight = sunlight;
-    sunlight.position.set(-12, 28, 12);
+    sunlight.position.set(-16, 18, -12);
     sunlight.castShadow = true;
     sunlight.shadow.mapSize.set(1024, 1024);
     sunlight.shadow.camera.left = -22;
@@ -207,19 +165,11 @@ export class RuinsWorld {
     sunlight.shadow.bias = -0.0005;
     this.scene.add(sunlight);
     this.scene.add(sunlight.target);
-    const brick = pixelTexture("brick"),
-      floor = pixelTexture("floor"),
-      grass = pixelTexture("grass");
-    const groundTexture = grass.clone();
-    groundTexture.repeat.set(GROUND.width / 4, GROUND.depth / 4);
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(GROUND.width, GROUND.depth),
-      new THREE.MeshLambertMaterial({ map: groundTexture }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(GROUND.x, GROUND.top, GROUND.z);
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    floor.colorSpace = THREE.SRGBColorSpace;
+    floor.wrapS = floor.wrapT = THREE.RepeatWrapping;
+    floor.magFilter = THREE.NearestFilter;
+    floor.minFilter = THREE.NearestMipmapLinearFilter;
+    const brick = floor;
     for (const ramp of PATH_RAMPS) {
       const data = rampMesh(ramp),
         geometry = new THREE.BufferGeometry();
@@ -228,33 +178,21 @@ export class RuinsWorld {
         new THREE.BufferAttribute(data.vertices, 3),
       );
       geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
-      geometry.setAttribute(
-        "uv",
-        new THREE.Float32BufferAttribute(
-          [
-            0,
-            0,
-            ramp.width / 2,
-            0,
-            ramp.width / 2,
-            data.length / 2,
-            0,
-            data.length / 2,
-            0,
-            0,
-            ramp.width / 2,
-            0,
-            ramp.width / 2,
-            data.length / 2,
-            0,
-            data.length / 2,
-          ],
-          2,
-        ),
-      );
-      geometry.computeVertexNormals();
+      // Side faces need their own UVs or the last row of paving stretches
+      // down the entire height of the ramp.
+      const faces = geometry.toNonIndexed();
+      faces.computeVertexNormals();
+      const positions = faces.getAttribute("position");
+      const normals = faces.getAttribute("normal");
+      const uv = [];
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+        if (Math.abs(normals.getY(i)) > 0.01) uv.push(x / 9, z / 9);
+        else uv.push((x * normals.getZ(i) - z * normals.getX(i)) / 6, y / 6);
+      }
+      faces.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
       const path = new THREE.Mesh(
-        geometry,
+        faces,
         new THREE.MeshLambertMaterial({ map: floor }),
       );
       path.receiveShadow = true;
@@ -270,16 +208,17 @@ export class RuinsWorld {
       this.scene.add(group);
       if (spec.moving) this.moving.set(spec.id, group);
       const sideTex = brick.clone();
-      sideTex.repeat.set(spec.width / 2, 1.6);
+      sideTex.repeat.set(spec.width / 6, 0.6);
       const side = new THREE.MeshLambertMaterial({ map: sideTex });
       const endTex = brick.clone();
-      endTex.repeat.set(spec.depth / 2, 1.6);
+      endTex.repeat.set(spec.depth / 6, 0.6);
       const end = new THREE.MeshLambertMaterial({ map: endTex });
       const topTex = floor.clone();
-      topTex.repeat.set(spec.width / 2, spec.depth / 2);
+      topTex.repeat.set(spec.width / 9, spec.depth / 9);
       const top = new THREE.MeshLambertMaterial({ map: topTex });
       const materials = [end, end, top, side, side, side];
-      box(group, materials, 0, -1.4, 0, spec.width, 2.8, spec.depth);
+      const thickness = spec.thickness ?? 2.8;
+      box(group, materials, 0, -thickness / 2, 0, spec.width, thickness, spec.depth);
       box(group, trim, 0, -0.13, 0, spec.width + 0.12, 0.22, spec.depth + 0.12);
       const floorMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(spec.width, spec.depth),
@@ -289,6 +228,15 @@ export class RuinsWorld {
       floorMesh.position.y = 0.006;
       floorMesh.receiveShadow = true;
       group.add(floorMesh);
+      if (spec.id.startsWith("sun-")) {
+        box(group, gold, 0, -0.18, 0, spec.width + 0.14, 0.09, spec.depth + 0.14);
+        box(group, trim, 0, -.51, 0, spec.width + .04, .08, spec.depth + .04);
+        const sun = new THREE.Mesh(new THREE.RingGeometry(.85,.94,16),gold);
+        sun.rotation.x = -Math.PI / 2;
+        sun.position.y = .02;
+        group.add(sun);
+        continue;
+      }
       if (spec.moving) {
         for (const z of [-1, 1])
           box(
@@ -308,18 +256,31 @@ export class RuinsWorld {
         group.add(inset);
         continue;
       }
+      if (spec.id === "courtyard") {
+        // Inlaid solar calendar around the starting point.
+        for (const radius of [2.65, 3.12]) {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(radius, radius + 0.045, 64), trim);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(SPAWN.x, 0.018, SPAWN.z);
+          group.add(ring);
+        }
+        for (let i = 0; i < 32; i++) {
+          const angle = i * Math.PI / 16;
+          const major = i % 4 === 0;
+          const tick = box(group, major ? gold : trim,
+            SPAWN.x + Math.sin(angle) * 2.9, 0.024, SPAWN.z + Math.cos(angle) * 2.9,
+            major ? 0.12 : 0.045, 0.014, major ? 0.65 : 0.23);
+          tick.rotation.y = angle;
+        }
+      }
       const rng = random(spec.x * 111 + spec.z * 13 + 999);
       for (const sign of [-1, 1]) {
-        const patchTex = grass.clone();
-        patchTex.repeat.set(spec.width / 3, 1);
-        const patch = new THREE.Mesh(
-          new THREE.PlaneGeometry(spec.width - 0.5, 1.25),
-          new THREE.MeshLambertMaterial({ map: patchTex }),
-        );
-        patch.rotation.x = -Math.PI / 2;
-        patch.position.set(0, 0.025, sign * (spec.depth / 2 - 0.8));
-        patch.receiveShadow = true;
-        group.add(patch);
+        const edge = sign * (spec.depth / 2 - 0.32);
+        box(group, trim, 0, 0.012, edge, spec.width - 0.5, 0.012, 0.055);
+        for (const end of [-1, 1]) {
+          const inlay = box(group, gold, end * (spec.width / 2 - 0.62), 0.025, edge, 0.33, 0.02, 0.33);
+          inlay.rotation.y = Math.PI / 4;
+        }
         for (let n = 0; n < 5; n++) {
           const x = (rng() - 0.5) * (spec.width - 1),
             z = sign * (spec.depth / 2 - 0.6) + (rng() - 0.5) * 0.5;
@@ -334,7 +295,7 @@ export class RuinsWorld {
             const bloom = new THREE.Mesh(
               new THREE.BoxGeometry(0.12, 0.08, 0.12),
               new THREE.MeshBasicMaterial({
-                color: n % 2 ? "#fff0bc" : "#e7ede1",
+                color: n % 2 ? "#ffbd76" : "#e7ede1",
               }),
             );
             bloom.position.set(x + 0.25, 0.15, z);
@@ -370,36 +331,32 @@ export class RuinsWorld {
           );
       }
     }
+    const wallStone = new THREE.MeshLambertMaterial({
+      map: brick, emissiveMap: brick, emissive: "#9992aa",
+    });
+    const coping = new THREE.MeshLambertMaterial({
+      map: brick, color: "#ffcd93", emissive: "#644732", emissiveMap: brick,
+    });
     for (const wall of RUIN_WALLS) {
-      const texture = brick.clone();
-      texture.repeat.set(
-        Math.max(1, wall.width / 2),
-        Math.max(1, wall.height / 1.1),
-      );
-      const material = new THREE.MeshLambertMaterial({
-        map: texture,
-        color: wall.kind === "hurdle" ? "#e7d7ac" : "#d1c69f",
-      });
-      box(
-        this.scene,
-        material,
-        wall.x,
-        wall.y,
-        wall.z,
-        wall.width,
-        wall.height,
-        wall.depth,
-      );
-      box(
-        this.scene,
-        trim,
-        wall.x,
-        wall.y + wall.height / 2 + 0.06,
-        wall.z,
-        wall.width + 0.12,
-        0.12,
-        wall.depth + 0.12,
-      );
+      // Scale UVs independently on each face, including long north/south walls.
+      const { width, depth, height, x, y, z } = wall;
+      const geometry = new THREE.BoxGeometry(width, height, depth);
+      const uv = geometry.getAttribute("uv");
+      for (let i = 0; i < uv.count; i++) {
+        const axis = Math.floor(i / 8);
+        uv.setXY(i, uv.getX(i) * (axis === 0 ? depth : width) / 6,
+          uv.getY(i) * (axis === 1 ? depth : height) / 6);
+      }
+      const body = new THREE.Mesh(geometry, wallStone);
+      body.position.set(x, y, z);
+      body.castShadow = body.receiveShadow = true;
+      this.scene.add(body);
+      const cap = new THREE.Mesh(geometry, coping);
+      cap.position.set(x, y + height / 2 + 0.06, z);
+      cap.scale.set(1 + 0.12 / width, 0.12 / height, 1 + 0.12 / depth);
+      cap.receiveShadow = true;
+      this.scene.add(cap);
+      box(this.scene, trim, x, y + height / 2, z, width + 0.14, 0.055, depth + 0.14);
       if (wall.kind === "hurdle") {
         // The distinct blue top indicates a jumpable timing obstacle.
         box(
@@ -487,8 +444,12 @@ export class RuinsWorld {
           3.1,
           x < 0 && arch.x === 59,
         );
-      if (arch.x !== 59)
-        box(this.scene, trim, arch.x, arch.y + 3.45, arch.z, 5.6, 0.4, 1);
+      if (arch.x !== 59) {
+          box(this.scene, wallStone, arch.x, arch.y + 3.45, arch.z, 5.6, 0.4, 1);
+          box(this.scene, trim, arch.x, arch.y + 3.68, arch.z, 5.8, 0.07, 1.08);
+          const crest = box(this.scene, gold, arch.x, arch.y + 3.45, arch.z + 0.52, 0.42, 0.42, 0.08);
+          crest.rotation.z = Math.PI / 4;
+        }
     }
     this.gate = new THREE.Group();
     this.gate.position.set(FINISH.x, FINISH.y, FINISH.z - 2.5);
@@ -525,70 +486,6 @@ export class RuinsWorld {
     pool.position.z = 2.5;
     this.gate.add(pool);
     const rng = random(92);
-    for (let n = 0; n < 39; n++) {
-      const backgroundRuin = new THREE.Group();
-      backgroundRuin.position.set(
-        -16 + n * 13,
-        GROUND.top,
-        n < 16 ? (n % 2 === 0 ? -65 : 15) : n % 2 === 0 ? -110 : 85,
-      );
-      this.scene.add(backgroundRuin);
-      const bgMaterial = new THREE.MeshLambertMaterial({
-        color: n % 2 ? "#79b9a7" : "#94c2ac",
-      });
-      box(backgroundRuin, bgMaterial, 0, -4, 0, 6, 8, 6);
-      box(backgroundRuin, bgMaterial, 0, 0.1, 0, 6.5, 0.3, 6.5);
-      for (const x of [-2, 2]) pillar(backgroundRuin, x, 0.3, -2, 3.7);
-      box(backgroundRuin, bgMaterial, 0, 4.6, -2, 6.5, 0.5, 1.4);
-    }
-    const bark = new THREE.MeshLambertMaterial({ color: "#847151" });
-    const canopy = new THREE.MeshLambertMaterial({ color: "#558c60" });
-    const canopyLight = new THREE.MeshLambertMaterial({ color: "#79a46a" });
-    for (let n = 0; n < 144; n++) {
-      const x = -20 + n * 3.5 + (rng() - 0.5) * 4,
-        z =
-          x < 195
-            ? n % 2 === 0
-              ? 12 + rng() * 6
-              : -59 - rng() * 8
-            : n % 2 === 0
-              ? 85 + rng() * 6
-              : -100 - rng() * 8;
-      const tree = new THREE.Group();
-      tree.position.set(x, GROUND.top, z);
-      this.scene.add(tree);
-      box(tree, bark, 0, 1, 0, 0.4, 2, 0.4);
-      const crown = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.7 + rng() * 0.5, 0),
-        n % 3 ? canopy : canopyLight,
-      );
-      crown.position.y = 2.5;
-      tree.add(crown);
-    }
-    for (let n = 0; n < 15; n++) {
-      const group = new THREE.Group();
-      group.position.set(-50 + rng() * 240, 10 + rng() * 16, -45 - rng() * 65);
-      const cloudMat = new THREE.MeshBasicMaterial({
-        color: "#e7f1cc",
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-      });
-      for (let i = 0; i < 4; i++)
-        box(
-          group,
-          cloudMat,
-          i * 2,
-          Math.sin(i * 2) * 0.6,
-          0,
-          3.5,
-          1.1 + rng() * 1.3,
-          1.2,
-        );
-      group.scale.setScalar(1 + rng());
-      this.scene.add(group);
-      this.cloudGroups.push(group);
-    }
     const positions = new Float32Array(90 * 3);
     for (let i = 0; i < 90; i++) {
       positions[i * 3] = (rng() - 0.5) * 36;
@@ -621,10 +518,8 @@ export class RuinsWorld {
     this.gate.rotation.y = 0;
     this.motes.position.set(focus.x, Math.sin(time * 0.3) * 0.4, focus.z);
     const light = this.sunlight;
-    light.position.set(focus.x - 12, focus.y + 28, focus.z + 12);
+    light.position.set(focus.x - 16, focus.y + 18, focus.z - 12);
     light.target.position.copy(focus);
     light.target.updateMatrixWorld();
-    for (let i = 0; i < this.cloudGroups.length; i++)
-      this.cloudGroups[i].position.x += Math.sin(time * 0.03 + i) * 0.0008;
   }
 }

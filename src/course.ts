@@ -82,6 +82,16 @@ export const PLATFORMS: PlatformSpec[] = [
     section: 5,
   },
   ...EXTENSION_PLATFORMS,
+  // Local catch decks keep the battle, gallery and missed ferry recoverable.
+  { id: "arena", x: 19, z: -10, top: -0.08, width: 23, depth: 13, section: 0 },
+  { id: "ledge", x: 17, z: 6, top: -0.08, width: 12, depth: 3, section: 0 },
+  { id: "gallery-back", x: 54, z: -14, top: -0.08, width: 11, depth: 10, section: 1 },
+  { id: "basin", x: 104, z: -23, top: -0.08, width: 26, depth: 26, section: 3 },
+  { id: "sun-1", x: 1, z: -4, top: 1.1, width: 3.6, depth: 3.6, thickness: .62, section: 0 },
+  { id: "sun-2", x: 6, z: -5, top: 2.15, width: 3.6, depth: 3.6, thickness: .62, section: 0 },
+  { id: "sun-3", x: 11, z: -5, top: 3.25, width: 3.6, depth: 3.6, thickness: .62, section: 0 },
+  { id: "sun-4", x: 16, z: -5, top: 4.1, width: 3.6, depth: 3.6, thickness: .62, section: 0 },
+
 ];
 export const FINISH = EXTENDED_FINISH;
 export interface CourseGate {

@@ -79,5 +79,6 @@ export interface PlatformSpec {
   width: number;
   depth: number;
   section: number;
+  thickness?: number;
   moving?: { axis: "x" | "y" | "z"; distance: number; period: number };
 }

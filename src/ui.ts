@@ -130,7 +130,7 @@ export class UI {
     if (this.screen === "title" && !this.unsupported && (this.source !== "gamepad" || this.connected)) element("menu-footer").textContent = controller
       ? "STICK / D-PAD SELECT · ✕ START" : "← → / ↑ ↓ SELECT · ENTER START";
   }
-  show(screen: Screen, falls = 0, kills = 0, target = 0) {
+  show(screen: Screen, falls = 0, kills = 0, target = 0, shards = 0) {
     this.screen = screen;
     document.title = `${screen === "title" ? "Select Character" : CHARACTER_LEVELS[this.character].label} · Untitled Kaiju Project`;
     element("overlay").dataset.screen = screen;
@@ -156,7 +156,7 @@ export class UI {
       element("menu-title").textContent = "COMPLETE";
       element("menu-subtitle").textContent = CHARACTER_LEVELS[this.character].label;
       element("menu-description").textContent =
-        `${target ? `${this.character === "graviton" ? "Relays" : "Kills"} ${Math.min(kills, target)}/${target} · ` : ""}Falls ${falls}`;
+        `${target ? `${this.character === "graviton" ? "Relays" : "Kills"} ${Math.min(kills, target)}/${target} · ` : ""}◆ ${shards} · Falls ${falls}`;
       element("primary-button").textContent = "PLAY AGAIN";
       element("announcer").textContent = "Course complete.";
     }

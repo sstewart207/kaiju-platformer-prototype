@@ -39,10 +39,17 @@ export class ImpactAudio {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
   }
+  pickup(chain: number) {
+    const scale = [523, 659, 784, 988, 1047];
+    this.chime(chain % 5 ? [scale[(chain - 1) % 5]] : [1047, 1319, 1568]);
+  }
   relayActivated() {
+    this.chime([330, 495, 660]);
+  }
+  private chime(notes: number[]) {
     const context=this.context;
     if (!context || context.state!=="running" || !this.output) return;
-    [330,495,660].forEach((frequency,index)=>{
+    notes.forEach((frequency,index)=>{
       const tone=context.createOscillator(),gain=context.createGain(),now=context.currentTime+index*.035;
       tone.type="sine";tone.frequency.value=frequency;
       gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.008);

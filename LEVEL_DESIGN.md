@@ -1,5 +1,16 @@
 # Course design
 
+## Floating routes · December 13, 2026
+
+This revision replaces the earlier continuous floor on both courses. The main paths still support a walking clear. Optional high paths start above the first courtyard and crystal approach. Missing the shuttle drops the player onto a lower deck. Falling clear of the course returns the player to the latest checkpoint.
+
+- A shard is worth one point. Large shards and defeated beetles award three. After five consecutive pickups the collection radius grows from 1 to 1.65 units. Every fifth pickup in the chain restores stamina and one heart. The chain expires after 1.6 seconds between pickups.
+- A running approach to the chevron pads launches the player over gallery walls and toward the orbital deck. Holding a direction steers the jump.
+- Stomp a zombie or beetle to bounce. Beetles patrol across travel lanes and take one hit. Only zombies count toward the Ruins exit objective.
+- Shards, beetle defeats and objective progress survive recovery. Restart clears the run.
+
+The sections below record the previous layouts and measurements.
+
 ## Character ownership
 
 Each level belongs exclusively to its character: Solargon → Ruins; Graviton → Graviton's cosmic course. `src/character-levels.ts` is the shared ownership mapping for character selection, boot and launch URLs. A conflicting `level` query is normalized to the character's own level, and cannot grant cross-character access. The active character and course remain fixed during a run, recovery and restart. Changing character returns to the dedicated selection screen and starts a clean course lifecycle; it does not swap models in the old world.

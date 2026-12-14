@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Physics, RAPIER } from "../src/physics";
+import { physicsWithPracticeDeck } from "./fixtures/practice-deck";
+import { RAPIER } from "../src/physics";
 import { Player } from "../src/player";
 import { Combat, PlayerVitals } from "../src/combat";
 import { PlayerAttacks, ATTACK } from "../src/player-attacks";
 import type { MovementInput } from "../src/types";
 await RAPIER.init();
 function fixture(positions = [{ x: -68.5, y: 0.69, z: 40 }]) {
-  const physics = new Physics(),
+  const physics = physicsWithPracticeDeck(),
     player = new Player(physics),
     attacks = new PlayerAttacks(physics);
   const enemies = positions.map((spawn) => new Combat(physics, { spawn }));
@@ -467,7 +468,7 @@ test("insufficient stamina blocks attack windups and stale input buffers clear s
 });
 
 test("simultaneous enemy attacks share one damage protection window", () => {
-  const physics = new Physics(),
+  const physics = physicsWithPracticeDeck(),
     player = new Player(physics),
     vitals = new PlayerVitals();
   const enemies = [
@@ -489,7 +490,7 @@ test("simultaneous enemy attacks share one damage protection window", () => {
 });
 
 test("an enemy uses authored patrol points to regain sight around a wall", () => {
-  const physics = new Physics(),
+  const physics = physicsWithPracticeDeck(),
     player = new Player(physics);
   const enemy = new Combat(physics, {
     spawn: { x: -70, y: 0.69, z: 40 },

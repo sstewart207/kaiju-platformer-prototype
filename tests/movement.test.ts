@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { Physics, FIXED_DT } from "../src/physics";
+import { physicsWithPracticeDeck } from "./fixtures/practice-deck";
+import { FIXED_DT } from "../src/physics";
 import { Player, cameraMovement, FOOT_OFFSET } from "../src/player";
 import { platformPosition, PLATFORMS, PATH_RAMPS } from "../src/course";
 import type { MovementInput } from "../src/types";
@@ -24,7 +25,7 @@ test("enemy sensor hurtboxes cannot act as floors", () => {
   physics.dispose();
 });
 function fixture() {
-  const physics = new Physics(),
+  const physics = physicsWithPracticeDeck(),
     player = new Player(physics);
   let time = 0;
   function step(input: Partial<MovementInput> = {}, frames = 1) {
@@ -301,6 +302,18 @@ test("rapid dash presses repeat after cooldown without gaining vertical flight",
   assert.ok(player.position.x > -34);
   assert.equal(player.jumps, 0);
   assert.equal(player.grounded, true);
+  physics.dispose();
+});
+
+test("a released turn during a dash cannot reverse the next neutral dash", () => {
+  const { physics, player, step } = fixture();
+  step({ x: 1, dashPressed: true });
+  step({ x: -1 }, 3);
+  step({}, 20);
+  assert.equal(player.direction, "right");
+  step({ dashPressed: true });
+  assert.equal(player.dashes, 2);
+  assert.ok(player.velocity.x > 0);
   physics.dispose();
 });
 

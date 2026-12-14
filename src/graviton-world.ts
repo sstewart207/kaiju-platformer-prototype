@@ -3,7 +3,7 @@ import type { Physics } from "./physics";
 import { rampMesh } from "./course";
 import { batchStaticBoxes } from "./scenery";
 import {
-  GRAVITON_GROUND as GROUND, GRAVITON_PLATFORMS as PLATFORMS, GRAVITON_RAMPS as RAMPS,
+  GRAVITON_PLATFORMS as PLATFORMS, GRAVITON_RAMPS as RAMPS,
   GRAVITON_WALLS as WALLS, GRAVITON_RELAYS as RELAYS, GRAVITON_FINISH as FINISH,
   GRAVITON_CHECKPOINTS as CHECKPOINTS, GRAVITY_ORBS, gravityOrbPosition,
 } from "./graviton-level";
@@ -117,18 +117,16 @@ export class GravitonWorld {
     light.shadow.normalBias=.08;light.shadow.bias=-.0005;
     this.scene.add(light,light.target,this.sky);
     this.liftEnergy.position.set(38,1.5,-5);this.scene.add(this.liftEnergy);
-    this.sky.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(0,6,26).normalize());
-    const groundTexture=textures.floor.clone();groundTexture.repeat.set(GROUND.width/4,GROUND.depth/4);
-    const ground=new THREE.Mesh(new THREE.PlaneGeometry(GROUND.width,GROUND.depth),
-      new THREE.MeshLambertMaterial({map:groundTexture}));
-    ground.rotation.x=-Math.PI/2;ground.position.set(GROUND.x,GROUND.top,GROUND.z);ground.receiveShadow=true;
-    this.scene.add(ground);
-    const foundationTexture=textures.cliff.clone();foundationTexture.repeat.set(GROUND.width/5,1.3);
-    this.box(this.scene,new THREE.MeshLambertMaterial({map:foundationTexture}),GROUND.x,GROUND.top-3.05,GROUND.z,GROUND.width,6,GROUND.depth);
-    const foundationEdge=new THREE.Mesh(cliffEdge(GROUND.width,GROUND.depth,6),this.rock);
-    foundationEdge.position.set(GROUND.x,GROUND.top,GROUND.z);foundationEdge.receiveShadow=true;this.scene.add(foundationEdge);
+    this.sky.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(0,17,24).normalize());
     for(const platform of PLATFORMS){
       const group=new THREE.Group();group.position.set(platform.x,platform.top,platform.z);this.scene.add(group);
+      if(platform.thickness) {
+        this.box(group,this.trim,0,-platform.thickness/2,0,platform.width,platform.thickness,platform.depth);
+        this.box(group,this.cyan,0,-.1,0,platform.width+.08,.09,platform.depth+.08);
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(.96,.06,4,24),this.cyan);
+        ring.rotation.x=Math.PI/2; ring.position.y=.03; group.add(ring);
+        continue;
+      }
       const sideMap=textures.cliff.clone();sideMap.repeat.set(platform.width/4,1);
       this.box(group,new THREE.MeshLambertMaterial({map:sideMap}),0,-1.56,0,platform.width,2.8,platform.depth);
       const topMap=textures.floor.clone();topMap.repeat.set(platform.width/4,platform.depth/4);
@@ -172,9 +170,9 @@ export class GravitonWorld {
       else this.crystalCluster(wall.x,wall.y+wall.height/2,wall.z,1.1);
     }
     // Crystal silhouettes, broken monuments and planet fragments frame each beat.
-    for(let i=0;i<26;i++){
-      const x=-7+i*5, z=i%2?-12.7:14.4;
-      this.crystalCluster(x,GROUND.top,z,.5+(i%4)*.3);
+    for(const p of PLATFORMS) {
+      if(p.width < 8) continue;
+      for(const sign of [-1,1]) this.crystalCluster(p.x+sign*(p.width/2-1),p.top,p.z-p.depth/2+.55,1.4);
     }
     for(const [x,y,z,scale] of [[10,7,-23,3.4],[43,9,-27,4.6],[75,6,-23,3.8],[107,10,-27,5.0]]){
       const ruin=new THREE.Group();ruin.position.set(x,y,z);ruin.rotation.z=.3+(x%3)*.12;
@@ -242,7 +240,7 @@ export class GravitonWorld {
     this.unlocked=unlocked;this.portalLight.color.set(unlocked?"#a8f2ff":"#43345c");
   }
   update(time:number,physics:Physics,focus:THREE.Vector3){
-    const direction=new THREE.Vector3(0,6,26).normalize();
+    const direction=new THREE.Vector3(0,17,24).normalize();
     this.sky.position.copy(focus).addScaledVector(direction,-95);
     this.sky.material.uniforms.time.value=time;
     this.sky.material.uniforms.progress.value=this.relayTimes.filter(t=>t>=0).length/3;

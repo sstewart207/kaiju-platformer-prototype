@@ -114,7 +114,7 @@ test("fireball and ray stay distinct and clear on restart", async ({
   });
   // This region contains the projectile body, clear of Solargon and the HUD.
   expect(
-    await creamPixels(page, { x: 1096, y: 518, width: 44, height: 44 }),
+    await creamPixels(page, { x: 1096, y: 568, width: 44, height: 44 }),
   ).toBeGreaterThan(20);
   await page.keyboard.press("KeyR");
   await advance(page, 20);
@@ -127,7 +127,7 @@ test("fireball and ray stay distinct and clear on restart", async ({
   expect((await effects(page)).fireballsVisible).toBe(0);
   await page.screenshot({ path: "art/playtest/attack-readability-ray.png" });
   expect(
-    await creamPixels(page, { x: 1150, y: 518, width: 200, height: 40 }),
+    await creamPixels(page, { x: 1150, y: 568, width: 200, height: 40 }),
   ).toBeGreaterThan(300);
   await page.keyboard.up("KeyK");
   await advance(page, 15);

@@ -7,6 +7,7 @@ export class FollowCamera {
   readonly pixelSize: number;
   private focus = new THREE.Vector3();
   private offset = new THREE.Vector3(0, 16, 20);
+  private lead = new THREE.Vector3();
   private initialized = false;
   constructor(renderHeight = RENDER_HEIGHT, offset?: Vec3) {
     if (offset) this.offset.set(offset.x, offset.y, offset.z);
@@ -20,11 +21,15 @@ export class FollowCamera {
       240,
     );
   }
-  update(position: Vec3, _velocity: Vec3, dt: number, snap = false) {
+  update(position: Vec3, velocity: Vec3, dt: number, snap = false) {
+    // Ease toward the next landing without following the full dash impulse.
+    if (snap) this.lead.set(0, 0, 0);
+    else this.lead.lerp(new THREE.Vector3(velocity.x, 0, velocity.z)
+      .clampLength(0, 8.5).multiplyScalar(.24), 1 - Math.exp(-dt * 4));
     const target = new THREE.Vector3(
-      position.x,
-      Math.max(position.y - 0.5, 0) + 0.9,
-      position.z,
+      position.x + this.lead.x,
+      Math.max(position.y, 0) + 1.55,
+      position.z + this.lead.z,
     );
     if (!this.initialized || snap) {
       this.focus.copy(target);

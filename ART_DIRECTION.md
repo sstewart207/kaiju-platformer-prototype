@@ -1,6 +1,6 @@
 # Kaiju platformer art direction
 
-This is the project's art bible, updated December 7, 2026. Use it when creating or integrating Solargon, Voidra, Graviton, Toxicraven, Blizzardon, enemies, or effects. It records the working direction established by Solargon's first course. The current sprite artwork is still a draft pending visual review; its clipping and anatomy errors are not style requirements.
+This is the project's art bible, updated December 13, 2026. Use it when creating or integrating Solargon, Voidra, Graviton, Toxicraven, Blizzardon, enemies, or effects. It records the working direction established by Solargon's first course. The current sprite artwork is still a draft pending visual review; its clipping and anatomy errors are not style requirements.
 
 ## Reference priority
 
@@ -13,13 +13,12 @@ The posters are concept references, not animation sheets or textures to paste in
 
 ## The game style
 
-**Ground-based 3D ruins with transparent, animated pixel-art characters.** The latest playtest feedback rejects the floating-island world. Use continuous grass terrain, low stone terraces, broad ramped paths, and safe ground beneath every route connection. Jumps and the moving platform are optional in this introductory course. Do not restore sky islands, void gaps, or precision-balancing paths.
+**Floating courses with broad, connected routes and optional high paths.** The December 13 playtest changed the earlier ground-based direction. Show open sky between landings, readable top faces and slim, bright edges on bonus platforms. Retain the shuttle catch deck, gravity lift approach and connected walking routes. Gold and cyan shards mark reward paths. Small horned beetles patrol both courses.
 
-The subsequent level-design pass adds raised shuttle docks, a longer lower-garden route, a walled gallery and final hurdles. Keep the safe walking route, but allow optional elevated connections with grass beneath: do not place a walkable bridge directly under a moving-platform shortcut. This is an intentional route choice, not a return to floating islands. See LEVEL_DESIGN.md for the current layout.
+Use the original compact sprite proportions and pixel clusters. Preserve camera-relative keyboard and stick movement.
 
-Use an elevated orthographic camera aligned to the movement axes, substantial readable silhouettes, warm stone, restrained foliage and turquoise distance fog. Characters should retain the rounded, compact proportions of the source designs, translated into pixel clusters rather than photographic plush textures.
-
-![Current course presentation](art/playtest/performance/default-1080p-start.png)
+![Solargon opening](art/playtest/ruins-eclipse.png)
+![Graviton opening](art/playtest/graviton-sky.png)
 
 ![Current Solargon animation draft](public/assets/solargon-atlas-v2.png)
 
@@ -61,8 +60,8 @@ Held F/L2 currently reuses the raised-paw draft pose with a small gold guard eff
 | --- | --- |
 | World | Three.js 3D geometry, Rapier collision |
 | Internal resolution | 1920 × 1080; crisp sprite textures and nearest-neighbor display scaling |
-| Camera | Orthographic, 18 world units vertically, 16:9; offset (0, 16, 20) |
-| Camera behavior | Fixed orientation aligned with world X/Z movement; responsive tracking without velocity look-ahead; screen-plane pixel snapping |
+| Camera | Orthographic, 18 world units vertically, 16:9; both offsets (0, 17, 24) |
+| Camera behavior | Fixed orientation aligned with world X/Z movement; smoothed look-ahead capped at 2.04 world units; screen-plane pixel snapping |
 | Sprite behavior | Camera-facing transparent sprite, per-frame rectangles and ground anchors; render-only pixel snapping |
 | Solargon scale | Manifest size 2.4; visible size also depends on frame padding and aspect ratio |
 | Collision body | Capsule radius 0.34, half-height 0.4; feet 0.74 units below body center |
@@ -71,7 +70,13 @@ Held F/L2 currently reuses the raised-paw draft pose with a small gold guard eff
 
 Keep simulation positions continuous. Never change collision size to fit a wing or a tail. Align the planted feet to the shared ground point; the character's head and wings can extend beyond the capsule.
 
-### Environment palette
+### Ruins eclipse draft · December 13
+
+Solargon’s course uses a gold eclipse over distant temple ruins, bronze inlays and warm light on slate. Keep the connected routes and recovery ramps visible. The courtyard sun dial and arch crests echo the eclipse. The panorama sits behind the course and darkens below the horizon.
+
+The two AI-generated pixel-style drafts are [the temple panorama](public/assets/environments/ruins-eclipse.png) and [the slate paving](public/assets/environments/ruins-slate.png). Review the [opening courtyard](art/playtest/ruins-eclipse.png) at gameplay size. The earlier grass palette below is retained for historical reference.
+
+### Original environment palette
 
 These are source colors, before lighting and tone mapping. Match the rendered scene rather than sampling an already-lit screenshot and applying lighting twice.
 
